@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-demo
+.tmp
+.DS_Store
+*.tsbuildinfo
+
+# local scratch
+.tmp-*

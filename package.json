@@ -1,0 +1,31 @@
+{
+  "name": "dioram",
+  "version": "0.1.0",
+  "description": "Staged SVG diagrams: a primitive kit plus a deterministic scene engine for explorable technical figures.",
+  "type": "module",
+  "license": "MIT",
+  "files": ["dist", "src"],
+  "main": "./dist/dioram.js",
+  "module": "./dist/dioram.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/dioram.js"
+    },
+    "./tokens.css": "./src/styles/tokens.css",
+    "./styles.css": "./src/styles/dioram.css"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json",
+    "preview": "vite preview",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  },
+  "keywords": ["svg", "diagram", "animation", "explorable", "visualization", "scene"]
+}

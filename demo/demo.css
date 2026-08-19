@@ -1,0 +1,91 @@
+/* Demo page chrome only. Nothing here is part of the library. */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 1.5rem 4rem;
+  background: var(--dio-bg);
+  color: var(--dio-ink);
+  font-family: var(--dio-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-head {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 3.5rem 0 2rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  font-family: var(--dio-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dio-accent);
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 2.1rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  margin: 0 0 1.5rem;
+  max-width: 44rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--dio-ink-soft);
+}
+
+.switches { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--dio-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dio-muted);
+}
+
+.switch select {
+  font-family: var(--dio-font-mono);
+  font-size: 0.75rem;
+  padding: 0.28rem 0.5rem;
+  border: 1px solid var(--dio-line);
+  border-radius: 6px;
+  background: var(--dio-card);
+  color: var(--dio-ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+main { max-width: 62rem; margin: 0 auto; }
+
+.figure-block { padding: 2.25rem 0; border-top: 1px solid var(--dio-line); }
+
+.figure-head h2 {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+.page-foot {
+  max-width: 62rem;
+  margin: 2rem auto 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--dio-line);
+  font-size: 0.8rem;
+  color: var(--dio-muted);
+}
+
+.page-foot code {
+  font-family: var(--dio-font-mono);
+  font-size: 0.75rem;
+}
