@@ -1,5 +1,5 @@
 import { h, g, type Child, type VNode } from "../core/h";
-import { inset, linkPath, elbowPath, round, type Point } from "../core/geom";
+import { inset, linkPath, elbowPath, bezierPath, round, type Axis, type Point } from "../core/geom";
 import type { Marked } from "./types";
 
 export interface EdgeSpec extends Marked {
@@ -8,12 +8,27 @@ export interface EdgeSpec extends Marked {
   variant?: "solid" | "dashed" | "lane";
   /** Draw an arrowhead at `to`. Default true. */
   arrow?: boolean;
-  /** Perpendicular bow, in user units. Separates parallel edges. */
-  curve?: number;
-  /** Right-angle routing instead of a straight run. */
+  /**
+   * Routing. `curve` is the house S-curve and the default: tangents leave
+   * along the dominant axis, so a connector reads as routed rather than
+   * ruled. `line` is a straight run, `elbow` is right-angled.
+   */
+  route?: "curve" | "line" | "elbow";
+  /** Which way the curve leaves the source. Default: the dominant axis. */
+  axis?: Axis;
+  /** Perpendicular bow for `line` routing, separating parallel edges. */
+  bow?: number;
+  /** Elbow direction when `route: "elbow"`. */
   elbow?: "h" | "v";
   /** Clearance at each end so the line never touches a box. */
   gap?: [number, number];
+  /**
+   * Draw-on progress, 0..1. Implemented with `pathLength="1"` so the dash
+   * maths is normalised and needs no DOM measurement.
+   */
+  progress?: number;
+  /** Thicker, rounded, accent-toned: the wire currently carrying traffic. */
+  hot?: boolean;
   label?: string;
   /** Where the label sits along the line, 0..1. Default 0.5. */
   labelAt?: number;
@@ -27,24 +42,39 @@ export interface EdgeSpec extends Marked {
  */
 export function edge(spec: EdgeSpec): VNode {
   const {
-    key, from, to, variant = "solid", arrow = true, curve = 0, elbow,
-    gap = [0, 0], tone, state, label, labelAt = 0.5, opacity,
+    key, from, to, variant = "solid", arrow = true, route = "curve", axis = "auto",
+    bow = 0, elbow, gap = [0, 0], tone, state, label, labelAt = 0.5, progress, hot, opacity,
   } = spec;
 
   const [a, b] = inset(from, to, gap[0] ?? 0, gap[1] ?? 0);
-  const path = elbow ? elbowPath(a, b, elbow) : linkPath(a, b, curve);
+  const path =
+    route === "elbow"
+      ? elbowPath(a, b, elbow ?? "h")
+      : route === "line"
+        ? linkPath(a, b, bow)
+        : bezierPath(a, b, axis);
+
+  const drawing = progress !== undefined && progress < 1;
 
   const parts: Child[] = [
-    h("path", { key: "line", class: "dio-edge", "data-variant": variant, d: path.d }),
+    h("path", {
+      key: "line",
+      class: "dio-edge",
+      "data-variant": variant,
+      d: path.d,
+      pathLength: drawing ? 1 : undefined,
+      "stroke-dasharray": drawing ? 1 : undefined,
+      "stroke-dashoffset": drawing ? round(1 - (progress ?? 1)) : undefined,
+    }),
   ];
 
-  if (arrow) {
+  if (arrow && !drawing) {
     parts.push(
       h("polygon", {
         key: "head",
         class: "dio-edge-arrow",
-        points: "0 0, 8 3, 0 6",
-        transform: `translate(${round(path.end.x)} ${round(path.end.y)}) rotate(${round(path.angle)}) translate(-8 -3)`,
+        points: "0 0, 7.5 3, 0 6",
+        transform: `translate(${round(path.end.x)} ${round(path.end.y)}) rotate(${round(path.angle)}) translate(-7.5 -3)`,
       }),
     );
   }
@@ -59,7 +89,7 @@ export function edge(spec: EdgeSpec): VNode {
         key: "label",
         class: "dio-edge-label",
         x: round(mid.x),
-        y: round(mid.y) - 6,
+        y: round(mid.y) - 7,
         "text-anchor": "middle",
         text: label,
       }),
@@ -72,6 +102,7 @@ export function edge(spec: EdgeSpec): VNode {
       class: `dio-edge-group${spec.class ? ` ${spec.class}` : ""}`,
       "data-tone": tone,
       "data-state": state,
+      "data-hot": hot ? "" : undefined,
       opacity,
     },
     parts,
@@ -81,10 +112,12 @@ export function edge(spec: EdgeSpec): VNode {
 export interface LaneSpec extends Marked {
   from: Point;
   to: Point;
+  route?: "curve" | "line" | "elbow";
+  axis?: Axis;
   label?: string;
 }
 
-/** A dashed background lane: the wire a packet will travel down. */
+/** A dashed background wire: the route a pulse will travel, drawn at rest. */
 export function lane(spec: LaneSpec): VNode {
   return edge({ ...spec, variant: "lane", arrow: false });
 }

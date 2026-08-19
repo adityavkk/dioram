@@ -1,102 +1,152 @@
 # dioram
 
-Staged SVG diagrams: a primitive kit that paints **tone and state, never colour**, and a scene
-engine that folds steps into states so a clock can resolve any frame.
+Animated SVG diagrams for technical writing. A primitive kit plus a deterministic scene engine,
+in about 1,400 lines with no runtime dependencies.
 
-For technical figures that need to *move* to make their point — a protocol crossing a wire, a
-buffer filling, a graph being walked one round trip at a time — without hand-writing animation
-code per figure, and without a charting library that has opinions about your data.
+<p align="center">
+  <img src="docs/media/object-walk.gif" alt="A client walks an object graph held in a remote store. Objects known but not yet fetched appear as dashed placeholders; each request crosses a wire and its response reveals the next round of lookups. Counters track objects, round trips and wall time." width="900">
+</p>
+
+## Install
 
 ```bash
-bun install
-bun run dev     # demo at http://localhost:5178
+npm install dioram
 ```
 
-## The idea
+```ts
+import "dioram/tokens.css";
+import "dioram/styles.css";
+```
 
-Two halves that only meet at `mount()`:
+## Quickstart
 
-**Primitives** render structure. They never take a colour — they take a `tone` (`accent`, `ok`,
-`risk`, `wait`, `muted`, `neutral`) and a free-form `state` (`active`, `visited`, `offline`, …),
-which land on the element as data attributes. The stylesheet turns those into paint. Change the
-palette and every diagram follows; decide once that risk is red and it is red corpus-wide.
-
-**The scene engine** renders time. A scene is a fold, not an animation script: an initial state
-plus ordered steps that transform it. The runner folds them once into concrete states, so playback
-is pure lookup — `render(states[index], t)`. Scrubbing, stepping backwards, restarting, and
-changing a parameter mid-flight are all the same operation. Nothing accumulates, so nothing drifts.
-
-**No scene contains animation code.** Discrete change (a node becomes `active`) is a state change
-between steps, and CSS transitions ease it. Continuous motion (a packet crossing a wire) reads `t`,
-the 0..1 progress within the current step, and computes a position.
-
-## Writing a scene
+A scene is an initial state plus ordered steps that transform it. You write `render`; the engine
+handles the clock, the transport controls, and playback.
 
 ```ts
-import { defineScene, mount, node, packet, edge, lerp, easeInOut } from "dioram";
+import { defineScene, mount, node, edge, packet, pulse, lerp, easeInOut } from "dioram";
 
-interface S { sent: boolean }
+interface State { sent: boolean }
 
-const ping = defineScene<S>({
+const ping = defineScene<State>({
   id: "ping",
   title: "One request",
-  description: "A client sends one request to a server and receives a response.",
+  description: "A client sends a request to a server and receives a response.",
   width: 600,
   height: 200,
+
   init: () => ({ sent: false }),
+
   steps: () => [
     { label: "idle" },
     { label: "request", enter: (s) => ({ ...s, sent: true }) },
   ],
+
   render: ({ state, t }) => [
-    node({ key: "c", x: 40, y: 70, w: 140, h: 60, title: "client" }),
-    node({ key: "s", x: 420, y: 70, w: 140, h: 60, title: "server",
-           tone: "accent", state: state.sent ? "active" : undefined }),
-    edge({ key: "w", from: { x: 180, y: 100 }, to: { x: 420, y: 100 } }),
-    state.sent && packet({ key: "p", label: "GET", tone: "accent",
-                           x: lerp(190, 410, easeInOut(t)), y: 100 }),
-  ].filter(Boolean),
+    node({ key: "client", x: 40, y: 70, w: 140, h: 60, title: "client" }),
+    node({
+      key: "server", x: 420, y: 70, w: 140, h: 60, title: "server",
+      tone: "accent", state: state.sent ? "active" : undefined,
+    }),
+    edge({ key: "wire", from: { x: 180, y: 100 }, to: { x: 420, y: 100 }, hot: state.sent }),
+    state.sent && pulse({ key: "spark", x: lerp(190, 410, easeInOut(t)), y: 100 }),
+  ],
 });
 
-mount(document.querySelector("#fig")!, ping);
+mount(document.querySelector("#figure")!, ping);
 ```
 
-`mount` builds the figure shell, the transport bar (play/pause, step, scrub), and any parameter
-sliders the scene declares. Autoplay is viewport-gated, and readers who ask for reduced motion get
-the final state rather than an empty first frame.
+`mount` returns `{ runner, el, destroy }`. Autoplay is gated on viewport visibility, and readers who
+prefer reduced motion get the final state instead of an empty first frame.
+
+## How it works
+
+**A scene is a fold, not an animation script.** Steps are folded once into concrete states, so
+`states[i]` holds for the whole of step `i`. Playback is then pure lookup: a clock picks
+`(index, t)` and rendering is `render(states[index], t)`.
+
+This makes scrubbing, stepping backwards, restarting and changing a parameter the same operation.
+Nothing accumulates, so nothing drifts.
+
+**Primitives take a tone and a state, never a colour.** Both land as data attributes, and the
+stylesheet turns them into paint. Retheming is a stylesheet edit rather than a sweep through every
+figure.
+
+**Animation lives in CSS.** Discrete change (a node becomes `active`) is a state change between
+steps that CSS transitions ease. Continuous motion (a pulse crossing a wire) reads `t`, the 0..1
+progress within the current step. No scene contains animation code.
 
 ## Interactive parameters
 
-Declare them and the transport renders controls; changing one refolds the scene from step zero, so
-a parameter can change the *outcome*, not just the appearance:
+Declared parameters render as controls, and changing one refolds the scene. A parameter can
+therefore change the outcome, not just the appearance:
 
 ```ts
 params: [
   { id: "replicas", label: "Replicas", min: 2, max: 6, value: 4,
     format: (v) => `Replicas: ${v} (cluster of ${v + 1})` },
-  { id: "crash", label: "Crash", kind: "toggle", min: 0, max: 1, value: 0 },
+  { id: "failures", label: "Offline", min: 0, max: 4, value: 0 },
 ],
-steps: (params) => { /* branch on params — quorum met, or not */ },
+steps: (params) => { /* branch on params: quorum met, or not */ },
 ```
+
+Below, three of four replicas are unreachable, so the same animation ends in an abort:
+
+<p align="center">
+  <img src="docs/media/quorum-write.gif" alt="A quorum replicated write. The leader proposes to four replicas; three are offline and never acknowledge. The vote count falls short of the quorum threshold and the write aborts." width="900">
+</p>
+
+## Verdicts
+
+An optional `verdict(frame)` returns the claim the current frame is making, rendered under the
+figure. A diagram that moves is easy to watch and hard to conclude from:
+
+```ts
+verdict: ({ state, params }) =>
+  state.crashed
+    ? `${state.lost.length} records were acknowledged and are now gone.`
+    : `${state.durable.length} records on ${state.fsyncs} fsyncs.`,
+```
+
+<p align="center">
+  <img src="docs/media/group-commit.gif" alt="Write-ahead log group commit. Records accumulate in a volatile buffer and each batch is carried to durable storage by a single fsync. Counters track records durable, fsyncs issued, and records acknowledged but not yet durable." width="900">
+</p>
+
+## Primitives
+
+| Primitive | Use |
+|---|---|
+| `node` | A titled card: a service, a store, a replica. |
+| `slot` | A small labelled cell: log entry, cache line, object. `placeholder` marks one that is known but not yet fetched. |
+| `edge` / `lane` | Connectors. Curved by default, or `line` / `elbow`. `hot` lights the wire carrying traffic; `progress` draws it on. |
+| `pulse` | The travelling spark. Reserved for one thing per figure. |
+| `packet` | A labelled message in flight. |
+| `chip` | An inverting label. `policy` for identifiers, `reason` for the predicate that cut something. |
+| `badge` | A pill: a ref name, a status, a count. |
+| `label` | Standalone type: headings and annotations. |
+| `counter` | A large number with a caption. |
+| `meter` | A bar: buffer fill, quorum progress, replication lag. |
+| `phaseStrip` | Segmented protocol phases. |
+| `frame` | A titled region grouping nodes into a zone. |
+
+Geometry helpers (`anchor`, `bezierPath`, `pointOnBezier`, `column`, `grid`, `phase`, `easeInOut`)
+are exported for hand-placing layouts. There is no auto-layout: a good technical figure is composed,
+not generated.
 
 ## Theming
 
-Defaults are the briefs house style: warm paper (never stark white), Bentonville navy ink, one
-true-blue accent, one risk red, JetBrains Mono for anything that names a thing. Dark is the same
-token names with dark values, so no component carries a second theme.
-
-Three ways to change it, cheapest first:
+Every primitive paints from `--dio-*` custom properties. Three ways to change them, cheapest first:
 
 ```css
-/* 1. Override tokens globally */
+/* 1. Globally */
 :root { --dio-accent: #B4530A; --dio-paper: #F7F7F5; }
 ```
 
 ```ts
-/* 2. A preset, or your own object, at runtime */
+/* 2. At runtime, whole or partial */
 import { applyTheme, slateTheme } from "dioram";
 applyTheme(document.body, slateTheme);
-applyTheme(document.body, { accent: "#7A2E8C" });   // partial is fine
+applyTheme(document.body, { accent: "#7A2E8C" });
 ```
 
 ```ts
@@ -104,38 +154,48 @@ applyTheme(document.body, { accent: "#7A2E8C" });   // partial is fine
 mount(el, scene, { theme: { accent: "#2F6E3B" } });
 ```
 
-Every primitive paints exclusively from `--dio-*`, so all three take effect with no re-render.
+Dark mode is the same token names with dark values, applied via `[data-theme="dark"]` or
+`prefers-color-scheme`. No component carries a second theme. All three take effect without a
+re-render.
 
-## Primitives
+## API
 
-| Primitive | For |
-|---|---|
-| `node` | A titled box: a service, a store, a replica. Header rule, mono title, optional body. |
-| `slot` | A small labelled cell: log entry, cache line, object. `placeholder` = known but not fetched. |
-| `edge` / `lane` | Connectors. Straight, curved, or elbowed; `lane` is the dashed wire a packet rides. |
-| `packet` | A message in flight. Positioned by centre, tweened by the scene. |
-| `badge` | A pill: a ref name, a status, a count. |
-| `label` | Standalone type: column headings, annotations. |
-| `counter` | A big number with a caption — how a scene states its own claim. |
-| `meter` | A bar: buffer fill, quorum progress, replication lag. |
-| `phaseStrip` | Segmented protocol phases, so the reader never has to decode packet colour. |
-| `frame` | A titled region grouping nodes into a zone. |
+```ts
+mount(host, scene, options?): Stage
+// options: { autoplay?, controls?, pauseOffscreen?, theme? }
 
-## Demo scenes
+stage.runner.play() / pause() / toggle()
+stage.runner.next() / prev() / restart() / end()
+stage.runner.seekStep(i) / seekProgress(0..1)
+stage.runner.setParam(id, value)
+stage.runner.subscribe(frame => {})   // returns an unsubscribe
+stage.destroy()
+```
 
-`demo/scenes/` — demo code, not library code:
+`enter` must be pure: it is called during a refold, not once per playthrough.
 
-- **Round trips dominate** — walking an object graph in a remote store. Toggle batching, drag RTT,
-  watch wall time move.
-- **Quorum, and what it costs you** — a quorum write. Add one failure and the same animation ends
-  in an abort, because the arithmetic changed.
-- **Group commit, and the window it opens** — WAL batching, with the durability window shown as
-  prominently as the fsync saving.
+## Accessibility
+
+Each figure is `role="img"` with the scene's `description` as its label, so a moving diagram is not
+invisible to a screen reader. Transport controls are real buttons and inputs. Under
+`prefers-reduced-motion` the stage seeks to the final state and does not autoplay; the transport
+still works for deliberate playback.
+
+## Development
+
+```bash
+bun install
+bun run dev          # demo at http://localhost:5178
+bun run check        # typecheck
+bun run build:lib    # library + type declarations
+./scripts/record.sh  # regenerate the animations above
+```
+
+`src/` is the library. `demo/scenes/` holds the three figures shown here.
+See [docs/architecture.md](docs/architecture.md) for the design rationale.
 
 ## Status
 
-Prototype. The core is small and stable-ish; the primitive set will grow. Not published to npm yet.
+Prototype. The core is stable; the primitive set will grow. Not yet published to npm.
 
-See [`docs/architecture.md`](docs/architecture.md) for how the pieces fit and why.
-
-MIT.
+MIT

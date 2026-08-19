@@ -128,6 +128,56 @@ export function pointOnLink(a: Point, b: Point, curve: number, t: number): Point
   };
 }
 
+export type Axis = "auto" | "h" | "v";
+
+/** Pick the dominant axis of a run, so a connector leaves a box sensibly. */
+const resolveAxis = (a: Point, b: Point, axis: Axis): "h" | "v" =>
+  axis !== "auto" ? axis : Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? "h" : "v";
+
+/** Control points for the house S-curve: tangents leave along the dominant axis. */
+export function bezierControls(a: Point, b: Point, axis: Axis = "auto"): [Point, Point] {
+  if (resolveAxis(a, b, axis) === "h") {
+    const d = Math.max(30, Math.abs(b.x - a.x) * 0.45);
+    return [
+      { x: a.x + d, y: a.y },
+      { x: b.x - d, y: b.y },
+    ];
+  }
+  const d = Math.max(26, Math.abs(b.y - a.y) * 0.45);
+  return [
+    { x: a.x, y: a.y + d },
+    { x: b.x, y: b.y - d },
+  ];
+}
+
+/**
+ * A cubic S-curve. This is the house connector: it reads as a routed circuit
+ * rather than a graph edge, and it leaves and enters boxes square-on, which
+ * keeps arrowheads legible without any orthogonal elbow bookkeeping.
+ */
+export function bezierPath(a: Point, b: Point, axis: Axis = "auto"): PathResult {
+  const [c1, c2] = bezierControls(a, b, axis);
+  return {
+    d: `M ${round(a.x)} ${round(a.y)} C ${round(c1.x)} ${round(c1.y)}, ${round(c2.x)} ${round(c2.y)}, ${round(b.x)} ${round(b.y)}`,
+    end: b,
+    angle: degrees(Math.atan2(b.y - c2.y, b.x - c2.x)),
+  };
+}
+
+/** Position along a cubic, for flying a pulse or packet down the wire. */
+export function pointOnBezier(a: Point, b: Point, t: number, axis: Axis = "auto"): Point {
+  const [c1, c2] = bezierControls(a, b, axis);
+  const u = 1 - t;
+  const w0 = u * u * u;
+  const w1 = 3 * u * u * t;
+  const w2 = 3 * u * t * t;
+  const w3 = t * t * t;
+  return {
+    x: w0 * a.x + w1 * c1.x + w2 * c2.x + w3 * b.x,
+    y: w0 * a.y + w1 * c1.y + w2 * c2.y + w3 * b.y,
+  };
+}
+
 /** Lay `count` items out in a column, centred on `cy`. */
 export function column(cy: number, count: number, gap: number): number[] {
   const span = (count - 1) * gap;

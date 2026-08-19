@@ -68,11 +68,15 @@ interface Patchable extends Element {
   [HANDLERS]?: Record<string, { fn: Handler }>;
 }
 
-/** Render `next` into `parent`, reconciling against the previous render. */
-export function render(parent: Element, next: VNode[]): void {
+/**
+ * Render `next` into `parent`, reconciling against the previous render.
+ * Accepts falsy children so callers can write `cond && node(...)` inline.
+ */
+export function render(parent: Element, next: Child[]): void {
   const host = parent as Patchable;
-  patchChildren(host, host[PREV] ?? [], next);
-  host[PREV] = next;
+  const vnodes = next.filter(Boolean) as VNode[];
+  patchChildren(host, host[PREV] ?? [], vnodes);
+  host[PREV] = vnodes;
 }
 
 function keyOf(vnode: VNode, index: number): string {
@@ -90,7 +94,7 @@ function patchChildren(parent: Element, prev: VNode[], next: VNode[]): void {
   });
 
   const kept = new Set<Element>();
-  let cursor: ChildNode | null = null;
+  let placed: ChildNode | null = null;
 
   next.forEach((vnode, i) => {
     const key = keyOf(vnode, i);
@@ -103,9 +107,9 @@ function patchChildren(parent: Element, prev: VNode[], next: VNode[]): void {
       el = createElement(vnode);
     }
     kept.add(el);
-    const target = cursor ? cursor.nextSibling : parent.firstChild;
+    const target = placed ? placed.nextSibling : parent.firstChild;
     if (target !== el) parent.insertBefore(el, target);
-    cursor = el;
+    placed = el;
   });
 
   for (const el of existing) {

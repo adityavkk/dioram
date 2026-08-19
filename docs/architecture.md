@@ -71,7 +71,7 @@ A primitive that accepts `fill="#c23b2b"` makes every figure an independent deci
 means. Primitives here accept:
 
 - `tone` — semantic role: `accent`, `ok`, `wait`, `risk`, `info`, `muted`, `neutral`
-- `state` — free-form lifecycle: `active`, `visited`, `offline`, `pending`, …
+- `state` — free-form lifecycle: `active`, `visited`, `offline`, `cut`, `pending`, …
 
 Both land as data attributes. `[data-tone]` resolves `--dio-tone` and `--dio-tone-fill` once, and
 every child paints from those. That is what makes retheming a stylesheet edit instead of a sweep
@@ -80,6 +80,31 @@ through every scene.
 One trap worth recording: `neutral` must resolve to a *structural* colour (`--dio-edge`), not to
 the body ink. In a dark theme the ink is warm cream, and borrowing it for strokes turns every wire
 and box outline tan.
+
+## Visual rules the kit enforces
+
+These are conventions, but they are baked into the stylesheet so a scene gets them for free:
+
+- **One travelling accent.** The spark colour is reachable only through `pulse`. An accent that
+  appears in three places stops meaning "look here". A second moving thing should be a `packet`.
+- **Sans for names, mono for identifiers.** A node title is something you call a thing; a slot label
+  is something you could type. The two faces keep that distinction visible without a legend.
+- **Elimination is dimming, not removal.** `state: "cut"` drops opacity and keeps the thing on
+  screen. A reader who cannot see what lost cannot see why the winner won.
+- **Inverting, not recolouring.** An active chip or phase fills solid and flips its text to
+  `--dio-on-accent`. It survives greyscale printing, which a hue change does not.
+- **Wires rest, then go hot.** Connectors are hairlines by default; `hot` thickens and rounds one
+  at a time, so the eye is told where the traffic is.
+
+## Verdicts
+
+`verdict(frame)` returns one line of prose for the current frame, rendered under the figure with a
+reserved height so a fade never reflows the diagram.
+
+This is the cheapest high-value feature in the kit. An animated figure is pleasant to watch and
+genuinely hard to draw a conclusion from — the reader sees motion, then it loops, and they are not
+sure what they were meant to take away. Making the scene state its own claim, per frame, closes
+that gap.
 
 ## Stage responsibilities
 
@@ -107,6 +132,16 @@ out of the way.
   proportional type in a badge.
 - No scroll-linked playback (bind `seekProgress` to a scroll position — the engine already supports
   it, there is just no helper).
-- No SSR / static-frame export. The fold makes this straightforward: render state `n` to a string.
+- No SSR / static-frame export as a public API, though `scripts/record.sh` shows the shape of it:
+  the fold makes frame `n` addressable without playing frames `0..n-1`.
 - No framework bindings. The core is plain DOM, so an Astro island or a React `useEffect` wrapper
   is a few lines; neither is written.
+
+## Recording the animations
+
+`scripts/record.sh` drives a headless browser over `demo/capture.html`, seeking to `i / frames` and
+screenshotting the figure element, then encodes with ffmpeg. The capture page pins
+`--dio-duration: 1ms` so each seeked frame is fully settled rather than a half-finished tween.
+
+This is only possible because playback is a lookup. A screen recorder would produce a different
+file every run; this produces the same one.

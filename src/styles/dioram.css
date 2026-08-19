@@ -33,7 +33,7 @@
   border: 1px solid var(--dio-line);
   border-radius: var(--dio-radius);
   background: var(--dio-paper);
-  box-shadow: var(--dio-shadow);
+  box-shadow: var(--dio-shadow-raised);
   overflow: hidden;
 }
 
@@ -50,6 +50,21 @@
 .dio-stage * { pointer-events: none; }
 .dio-stage [data-interactive] { pointer-events: all; cursor: pointer; }
 
+/* -- Verdict -------------------------------------------------------- */
+/* The claim the current frame is making, in the text face at reading size.
+   Reserved height, so a fading verdict never reflows the figure. */
+.dio-verdict {
+  margin: 0.75rem 0 0;
+  min-height: 2.4em;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--dio-ink-soft);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.dio-verdict[data-showing] { opacity: 1; }
+
 .dio-caption {
   margin: 0.6rem 0 0;
   font-size: 0.8rem;
@@ -60,10 +75,13 @@
 /* -- Node ----------------------------------------------------------- */
 .dio-node-group { transition: opacity var(--dio-duration) var(--dio-ease); }
 
+/* Cards sit ON the paper. The drop shadow is what separates this from a
+   flat schematic: a node is an object, not a region of the drawing. */
 .dio-node {
   fill: var(--dio-card);
-  stroke: var(--dio-line-strong);
+  stroke: var(--dio-line);
   stroke-width: var(--dio-node-stroke-width);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.06));
   transition:
     fill var(--dio-duration) var(--dio-ease),
     stroke var(--dio-duration) var(--dio-ease),
@@ -71,34 +89,47 @@
 }
 
 .dio-node-group[data-tone] .dio-node { stroke: var(--dio-tone); }
-.dio-node-group[data-state="active"] .dio-node { fill: var(--dio-tone-fill); stroke-width: 1.75px; }
+/* The chosen thing gets a double ring, not a colour change: legible at a
+   glance, and it survives being printed in greyscale. */
+.dio-node-group[data-state="active"] .dio-node {
+  fill: var(--dio-tone-fill);
+  stroke-width: 1.6px;
+}
 .dio-node-group[data-state="offline"] .dio-node {
-  fill: color-mix(in srgb, var(--dio-tone-risk) 9%, var(--dio-card));
+  fill: color-mix(in srgb, var(--dio-tone-risk) 7%, var(--dio-card));
   stroke: var(--dio-tone-risk);
   stroke-dasharray: 4 3;
 }
 .dio-node-group[data-state="offline"] .dio-node-title,
 .dio-node-group[data-state="offline"] .dio-node-subtitle { fill: var(--dio-muted); }
 .dio-node-group[data-state="done"] .dio-node { stroke: var(--dio-tone-ok); }
+/* Elimination reads as dimming, never as removal — the reader keeps the
+   thing that lost in view, which is the whole point of showing the cut. */
+.dio-node-group[data-state="cut"] { opacity: 0.32; }
+.dio-node-group[data-state="runnerup"] { opacity: 0.55; }
 
-.dio-node-header { fill: var(--dio-paper-alt); transition: fill var(--dio-duration) var(--dio-ease); }
-.dio-node-group[data-state="active"] .dio-node-header { fill: var(--dio-tone-fill); }
-.dio-node-header-rule { stroke: var(--dio-line); stroke-width: 1px; }
-
-.dio-node-title {
-  fill: var(--dio-ink);
-  font-family: var(--dio-font-mono);
-  font-size: var(--dio-type-title);
-  font-weight: 700;
-  letter-spacing: 0.01em;
+.dio-node-header-rule {
+  stroke: var(--dio-line);
+  stroke-width: 1px;
+  transition: stroke var(--dio-duration) var(--dio-ease);
 }
 
+/* Sans for things that have names. */
+.dio-node-title {
+  fill: var(--dio-ink);
+  font-family: var(--dio-font-sans);
+  font-size: var(--dio-type-title);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* Mono, tracked, muted for the kind: an identifier, not a name. */
 .dio-node-subtitle {
-  fill: var(--dio-ink-soft);
+  fill: var(--dio-muted);
   font-family: var(--dio-font-mono);
   font-size: var(--dio-type-label);
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--dio-label-tracking);
   text-transform: uppercase;
 }
 
@@ -115,17 +146,19 @@
   fill: var(--dio-tone-fill);
   stroke: var(--dio-tone);
   stroke-width: 1px;
+  rx: var(--dio-slot-radius);
   transition:
     fill var(--dio-duration) var(--dio-ease),
     stroke var(--dio-duration) var(--dio-ease),
     stroke-dasharray var(--dio-duration) var(--dio-ease);
 }
 
+/* Identifiers stay mono: these are things you could type. */
 .dio-slot text {
   fill: var(--dio-ink);
   font-family: var(--dio-font-mono);
   font-size: var(--dio-type-label);
-  font-weight: 700;
+  font-weight: 500;
   transition: fill var(--dio-duration) var(--dio-ease);
 }
 
@@ -137,8 +170,9 @@
 }
 .dio-slot[data-placeholder] text { fill: var(--dio-muted); }
 
-.dio-slot[data-state="active"] rect { stroke-width: 2px; }
+.dio-slot[data-state="active"] rect { stroke-width: 1.6px; }
 .dio-slot[data-state="pending"] { opacity: 0.55; }
+.dio-slot[data-state="cut"] { opacity: 0.32; }
 
 /* -- Edge ----------------------------------------------------------- */
 .dio-edge-group { transition: opacity var(--dio-duration) var(--dio-ease); }
@@ -147,7 +181,7 @@
   fill: none;
   stroke: var(--dio-edge);
   stroke-width: var(--dio-edge-width);
-  transition: stroke var(--dio-duration) var(--dio-ease), d var(--dio-duration) var(--dio-ease);
+  transition: stroke var(--dio-duration) var(--dio-ease), stroke-width var(--dio-duration) var(--dio-ease);
 }
 
 .dio-edge[data-variant="dashed"] { stroke-dasharray: var(--dio-edge-dash); }
@@ -160,6 +194,16 @@
 .dio-edge-group[data-tone] .dio-edge { stroke: var(--dio-tone); }
 .dio-edge-group[data-state="idle"] { opacity: 0.45; }
 
+/* The wire currently carrying traffic: heavier, rounded, accent-toned.
+   Wires are at rest by default and light up one at a time. */
+.dio-edge-group[data-hot] .dio-edge {
+  stroke: var(--dio-accent);
+  stroke-width: var(--dio-edge-hot-width);
+  stroke-linecap: round;
+  stroke-dasharray: none;
+}
+.dio-edge-group[data-hot] .dio-edge-arrow { fill: var(--dio-accent); }
+
 .dio-edge-arrow { fill: var(--dio-edge); transition: fill var(--dio-duration) var(--dio-ease); }
 .dio-edge-group[data-tone] .dio-edge-arrow { fill: var(--dio-tone); }
 
@@ -170,6 +214,48 @@
   letter-spacing: var(--dio-label-tracking);
 }
 
+/* -- Pulse ---------------------------------------------------------- */
+/* The single travelling accent. Spark, glowing, on a paper-coloured ring so
+   it stays visible crossing a card. Tweened per frame, so no transition. */
+.dio-pulse-dot {
+  fill: var(--dio-spark);
+  stroke: var(--dio-paper);
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 0 6px var(--dio-spark-glow));
+}
+
+.dio-pulse-trail {
+  stroke: var(--dio-spark);
+  stroke-width: 2.5px;
+  opacity: 0.32;
+}
+
+.dio-pulse[data-tone] .dio-pulse-dot { fill: var(--dio-tone); }
+
+/* -- Chip ----------------------------------------------------------- */
+/* Two families, so a rule reads differently from a reason without either
+   being read. Blue chips are policy and identity; warm chips are the
+   predicate that cut something, or the price it cost. */
+.dio-chip rect {
+  fill: var(--dio-accent-fill);
+  stroke: none;
+  transition: fill var(--dio-duration) var(--dio-ease);
+}
+.dio-chip text {
+  fill: var(--dio-accent);
+  font-family: var(--dio-font-mono);
+  font-size: var(--dio-type-label);
+  font-weight: 500;
+  transition: fill var(--dio-duration) var(--dio-ease);
+}
+
+.dio-chip[data-variant="reason"] rect { fill: var(--dio-warm-fill); }
+.dio-chip[data-variant="reason"] text { fill: var(--dio-ink-soft); }
+
+/* Inverting is how a pipeline says "this stage is running now". */
+.dio-chip[data-on] rect { fill: var(--dio-accent); }
+.dio-chip[data-on] text { fill: var(--dio-on-accent); }
+
 /* -- Packet --------------------------------------------------------- */
 /* No transition on transform: packets are tweened per-frame by the scene,
    and a transition here would fight the clock. */
@@ -177,12 +263,13 @@
   fill: var(--dio-tone-fill);
   stroke: var(--dio-tone);
   stroke-width: 1px;
+  rx: var(--dio-slot-radius);
 }
 .dio-packet text {
   fill: var(--dio-ink);
   font-family: var(--dio-font-mono);
   font-size: var(--dio-type-label);
-  font-weight: 700;
+  font-weight: 500;
 }
 .dio-packet[data-state="dropped"] { opacity: 0.4; }
 .dio-packet[data-state="dropped"] rect { stroke-dasharray: 2 2; }
@@ -192,13 +279,14 @@
   fill: var(--dio-tone-fill);
   stroke: var(--dio-tone);
   stroke-width: 1px;
+  rx: var(--dio-slot-radius);
   transition: fill var(--dio-duration) var(--dio-ease), stroke var(--dio-duration) var(--dio-ease);
 }
 .dio-badge text {
   fill: var(--dio-ink);
   font-family: var(--dio-font-mono);
   font-size: var(--dio-type-label);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.02em;
 }
 
@@ -259,24 +347,27 @@
 }
 
 /* -- Phase strip ---------------------------------------------------- */
+/* Same inverting logic as a chip: the running phase is filled, spent phases
+   keep their outline, future phases stay quiet. */
 .dio-phase rect {
-  fill: var(--dio-paper-alt);
+  fill: transparent;
   stroke: var(--dio-line);
   stroke-width: 1px;
+  rx: var(--dio-chip-radius);
   transition: fill var(--dio-duration) var(--dio-ease), stroke var(--dio-duration) var(--dio-ease);
 }
 .dio-phase text {
   fill: var(--dio-muted);
   font-family: var(--dio-font-mono);
   font-size: var(--dio-type-label);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: var(--dio-label-tracking);
   transition: fill var(--dio-duration) var(--dio-ease);
 }
-.dio-phase[data-state="active"] rect { fill: var(--dio-accent-fill); stroke: var(--dio-accent); }
-.dio-phase[data-state="active"] text { fill: var(--dio-accent); }
-.dio-phase[data-state="done"] rect { fill: var(--dio-paper-alt); stroke: var(--dio-line-strong); }
-.dio-phase[data-state="done"] text { fill: var(--dio-ink-soft); }
+.dio-phase[data-state="active"] rect { fill: var(--dio-accent); stroke: var(--dio-accent); }
+.dio-phase[data-state="active"] text { fill: var(--dio-on-accent); }
+.dio-phase[data-state="done"] rect { fill: var(--dio-accent-fill); stroke: var(--dio-accent-fill); }
+.dio-phase[data-state="done"] text { fill: var(--dio-accent); }
 
 /* -- Frame ---------------------------------------------------------- */
 .dio-frame rect {

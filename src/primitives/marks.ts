@@ -39,6 +39,100 @@ export function packet(spec: PacketSpec): VNode {
   );
 }
 
+export interface PulseSpec extends Marked {
+  x: number;
+  y: number;
+  r?: number;
+  /** Trailing comet tail, in user units. 0 disables it. */
+  trail?: number;
+  /** Direction of travel in degrees, so the tail points backwards. */
+  heading?: number;
+}
+
+/**
+ * The travelling pulse: a spark dot with a glow, riding a wire.
+ *
+ * This is the one place the spark colour is allowed to appear, and the rule is
+ * worth keeping — an accent that shows up in three places stops meaning
+ * "look here". If a scene needs a second travelling thing, give it a `packet`.
+ */
+export function pulse(spec: PulseSpec): VNode {
+  const { key, x, y, r = 5.5, trail = 0, heading = 0, tone, state, opacity } = spec;
+  const parts: Child[] = [];
+  if (trail > 0) {
+    const rad = (heading * Math.PI) / 180;
+    parts.push(
+      h("line", {
+        key: "tail",
+        class: "dio-pulse-trail",
+        x1: round(-Math.cos(rad) * trail),
+        y1: round(-Math.sin(rad) * trail),
+        x2: 0,
+        y2: 0,
+        "stroke-linecap": "round",
+      }),
+    );
+  }
+  parts.push(h("circle", { key: "dot", class: "dio-pulse-dot", r }));
+  return g(
+    {
+      key,
+      class: `dio-pulse${spec.class ? ` ${spec.class}` : ""}`,
+      transform: `translate(${round(x)} ${round(y)})`,
+      "data-tone": tone,
+      "data-state": state,
+      opacity,
+    },
+    parts,
+  );
+}
+
+export interface ChipSpec extends Marked {
+  x: number;
+  y: number;
+  text: string;
+  /**
+   * `policy` is the blue identifier chip; `reason` is the warm chip used for
+   * the predicate that cut something. Two families, so a reader can tell a
+   * rule from a verdict without reading either.
+   */
+  variant?: "policy" | "reason";
+  /** Inverts to a solid accent fill: this chip is the one now in force. */
+  on?: boolean;
+  anchor?: "start" | "middle";
+  minW?: number;
+}
+
+/** A small labelled chip. Inverts to a solid fill when active, which is how a
+ *  pipeline marks the stage currently running. */
+export function chip(spec: ChipSpec): VNode {
+  const { key, x, y, text, variant = "policy", on, anchor = "start", minW = 0, opacity } = spec;
+  const w = Math.max(minW, textWidth(text) + 12);
+  const height = 16;
+  const left = anchor === "middle" ? x - w / 2 : x;
+  return g(
+    {
+      key,
+      class: `dio-chip${spec.class ? ` ${spec.class}` : ""}`,
+      transform: `translate(${round(left)} ${round(y)})`,
+      "data-variant": variant,
+      "data-on": on ? "" : undefined,
+      opacity,
+    },
+    [
+      h("rect", { key: "r", width: round(w), height, rx: 4 }),
+      h("text", {
+        key: "t",
+        x: round(w / 2),
+        y: height / 2,
+        "text-anchor": "middle",
+        "dominant-baseline": "central",
+        text,
+      }),
+    ],
+  );
+}
+
 export interface BadgeSpec extends Marked {
   x: number;
   y: number;

@@ -17,9 +17,9 @@ export interface NodeSpec extends Marked {
 }
 
 /**
- * A titled box: the workhorse. Header rule and mono title mirror the way a
- * system diagram labels a component, so a node reads as a thing with a name
- * rather than a rectangle with text near it.
+ * A titled card: the name in the text face on the left, the kind as a tracked
+ * mono caption on the right, a hairline under both. The split matters — sans is
+ * for things that have names, mono is for identifiers you could type.
  */
 export function node(spec: NodeSpec): VNode {
   const {
@@ -27,7 +27,7 @@ export function node(spec: NodeSpec): VNode {
     headerHeight, children = [], opacity, onClick,
   } = spec;
   const hasHeader = Boolean(title);
-  const headH = headerHeight ?? (subtitle ? 30 : 22);
+  const headH = headerHeight ?? 26;
 
   const parts: Child[] = [
     h("rect", { key: "frame", class: "dio-node", width: w, height, rx: "var(--dio-node-radius)" }),
@@ -35,24 +35,34 @@ export function node(spec: NodeSpec): VNode {
 
   if (hasHeader) {
     parts.push(
-      h("path", {
-        key: "header",
-        class: "dio-node-header",
-        d: `M 0 4 A 4 4 0 0 1 4 0 L ${w - 4} 0 A 4 4 0 0 1 ${w} 4 L ${w} ${headH} L 0 ${headH} Z`,
-      }),
-      h("line", { key: "rule", class: "dio-node-header-rule", x1: 0, y1: headH, x2: w, y2: headH }),
       h("text", {
         key: "title",
         class: "dio-node-title",
-        x: 8,
-        y: subtitle ? 12 : headH / 2,
-        "dominant-baseline": subtitle ? "auto" : "central",
+        x: 11,
+        y: headH / 2 + 1,
+        "dominant-baseline": "central",
         text: title,
+      }),
+      h("line", {
+        key: "rule",
+        class: "dio-node-header-rule",
+        x1: 10,
+        y1: headH,
+        x2: w - 10,
+        y2: headH,
       }),
     );
     if (subtitle) {
       parts.push(
-        h("text", { key: "subtitle", class: "dio-node-subtitle", x: 8, y: 24, text: subtitle }),
+        h("text", {
+          key: "subtitle",
+          class: "dio-node-subtitle",
+          x: w - 11,
+          y: headH / 2 + 1,
+          "text-anchor": "end",
+          "dominant-baseline": "central",
+          text: subtitle,
+        }),
       );
     }
   }

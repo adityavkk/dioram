@@ -8,8 +8,9 @@
  */
 
 import {
-  defineScene, counter, frame, label, lane, meter, node, packet, slot,
-  easeInOut, lerp, phase, type Params, type Tone,
+  defineScene, chip, counter, edge, frame, label, lane, meter, node, packet, pulse, slot,
+  easeInOut, phase, pointOnBezier, type Params, type Tone,
+  type Child,
 } from "../../src";
 
 interface WalState {
@@ -111,7 +112,7 @@ export const groupCommit = defineScene<WalState>({
     const { buffer, durable, inflight, crashed, lost } = state;
     const riskTone: Tone = buffer.length >= 4 ? "risk" : buffer.length > 0 ? "wait" : "neutral";
 
-    const out = [
+    const out: Child[] = [
       label({ key: "l1", x: 44, y: 40, text: "volatile", variant: "label" }),
       label({ key: "l2", x: 620, y: 40, text: "durable", variant: "label" }),
       frame({
@@ -158,47 +159,64 @@ export const groupCommit = defineScene<WalState>({
       );
     });
 
+    const flushing = inflight.length > 0;
+    const wireFrom = { x: BUF.x + BUF.w + 8, y: LANE_Y };
+    const wireTo = { x: STORE.x - 8, y: LANE_Y };
+
     out.push(
-      lane({ key: "wire", from: { x: BUF.x + BUF.w + 8, y: LANE_Y }, to: { x: STORE.x - 8, y: LANE_Y } }),
+      lane({ key: "wire-rest", from: wireFrom, to: wireTo }),
+      flushing
+        ? edge({
+            key: "wire-hot",
+            from: wireFrom,
+            to: wireTo,
+            hot: true,
+            arrow: false,
+            progress: phase(t, 0, 0.3),
+          })
+        : null,
       node({
         key: "store",
         x: STORE.x,
         y: STORE.y,
         w: STORE.w,
         h: STORE.h,
-        title: "log device",
+        title: "Log device",
         subtitle: "fsync on flush",
         kind: "store",
         tone: "ok",
-        state: inflight.length > 0 ? "active" : undefined,
+        state: flushing ? "active" : undefined,
         children: [
           meter({
             key: "m",
             x: 16,
-            y: 24,
+            y: 22,
             w: STORE.w - 32,
             value: durable.length / ENTRIES,
             tone: "ok",
             label: `${durable.length} of ${ENTRIES} records durable`,
           }),
-          label({
+          chip({
             key: "amort",
             x: 16,
-            y: 74,
-            text: `${state.fsyncs} fsync${state.fsyncs === 1 ? "" : "s"} for ${durable.length} records`,
-            variant: "mono",
+            y: 64,
+            text: `${state.fsyncs} fsync -> ${durable.length} records`,
+            variant: "policy",
           }),
         ],
       }),
     );
 
-    if (inflight.length > 0) {
+    if (flushing) {
       const eased = easeInOut(phase(t, 0, 0.85));
+      const pos = pointOnBezier(wireFrom, wireTo, eased);
+      const labelPos = pointOnBezier(wireFrom, wireTo, eased * 0.8);
       out.push(
+        pulse({ key: "flush-spark", x: pos.x, y: pos.y, trail: 14 }),
         packet({
           key: "flush",
-          x: lerp(BUF.x + BUF.w + 8, STORE.x - 8, eased),
-          y: LANE_Y,
+          x: labelPos.x,
+          y: labelPos.y + 22,
           label: `fsync ${inflight.length}`,
           tone: "ok",
         }),
@@ -237,16 +255,30 @@ export const groupCommit = defineScene<WalState>({
         caption: crashed ? "lost" : "at risk",
         tone: crashed ? "risk" : riskTone,
       }),
-      label({
+      // The warm chip family carries the price, not the win.
+      chip({
         key: "note",
         x: 44,
-        y: 322,
+        y: 314,
         text: `worst case: ${batch - 1} record${batch - 1 === 1 ? "" : "s"} acknowledged but volatile`,
-        variant: "mono",
+        variant: "reason",
       }),
     );
 
     return out;
+  },
+
+  verdict: ({ state, params }) => {
+    const batch = batchOf(params);
+    if (state.crashed) {
+      return `${state.lost.length} records were acknowledged and are now gone. The buffer was never the durable thing.`;
+    }
+    if (state.durable.length < ENTRIES) {
+      return batch === 1
+        ? "One fsync per record: the strongest guarantee, and the slowest path."
+        : `Every ${batch}th record pays the fsync. The other ${batch - 1} ride along for free, and sit volatile until it lands.`;
+    }
+    return `${ENTRIES} records on ${state.fsyncs} fsync${state.fsyncs === 1 ? "" : "s"}. The saving and the exposure are the same number: ${batch}.`;
   },
 });
 

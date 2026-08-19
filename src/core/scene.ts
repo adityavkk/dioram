@@ -19,7 +19,7 @@
  *     within the current step, and computes a position.
  */
 
-import type { VNode } from "./h";
+import type { Child } from "./h";
 
 export interface Step<S> {
   /** Shown in the transport bar; also the step's a11y announcement. */
@@ -72,7 +72,16 @@ export interface SceneDef<S> {
   loop?: boolean;
   init: (params: Params) => S;
   steps: (params: Params) => Step<S>[];
-  render: (frame: Frame<S>) => VNode[];
+  render: (frame: Frame<S>) => Child[];
+  /**
+   * The one-line claim for the current frame, shown under the figure.
+   *
+   * A diagram that moves is easy to watch and hard to conclude from, so each
+   * frame gets to state its own claim in words. Returning
+   * null leaves the strip empty rather than collapsing it, so the figure does
+   * not reflow mid-scene.
+   */
+  verdict?: (frame: Frame<S>) => string | null;
 }
 
 export type Listener<S> = (frame: Frame<S>) => void;

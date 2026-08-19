@@ -64,6 +64,16 @@ export function mount<S>(
   shell.append(svg);
   figure.append(shell);
 
+  // The verdict strip lives between figure and controls: it is part of the
+  // argument, not part of the chrome.
+  let verdictEl: HTMLParagraphElement | null = null;
+  if (def.verdict) {
+    verdictEl = document.createElement("p");
+    verdictEl.className = "dio-verdict";
+    verdictEl.setAttribute("aria-live", "polite");
+    figure.append(verdictEl);
+  }
+
   const transport = controls ? createTransport(runner) : null;
   if (transport) figure.append(transport.el);
 
@@ -76,8 +86,18 @@ export function mount<S>(
 
   host.append(figure);
 
+  let lastVerdict: string | null = null;
   const draw = (frame: Frame<S>): void => {
     render(svg, def.render(frame));
+    if (verdictEl && def.verdict) {
+      const next = def.verdict(frame);
+      if (next !== lastVerdict) {
+        lastVerdict = next;
+        verdictEl.textContent = next ?? "";
+        if (next) verdictEl.setAttribute("data-showing", "");
+        else verdictEl.removeAttribute("data-showing");
+      }
+    }
     transport?.update(frame as Frame<unknown>);
   };
   const unsubscribe = runner.subscribe(draw);

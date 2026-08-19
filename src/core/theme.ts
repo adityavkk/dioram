@@ -21,6 +21,13 @@ export interface Theme {
   accent: string;
   accentSoft: string;
   accentFill: string;
+  /** Reserved for the travelling pulse, and nothing else. */
+  spark: string;
+  sparkGlow: string;
+  /** Text sitting on a solid accent fill. */
+  onAccent: string;
+  /** The warm chip family: reasons, predicates, prices. */
+  warmFill: string;
 
   line: string;
   lineStrong: string;
@@ -37,8 +44,11 @@ export interface Theme {
 
   radius: string;
   nodeRadius: string;
+  slotRadius: string;
+  chipRadius: string;
   duration: string;
   ease: string;
+  labelTracking: string;
 
   typeLabel: string;
   typeTitle: string;
@@ -82,6 +92,10 @@ export const briefsTheme: Theme = {
   accent: "#0053E2",
   accentSoft: "#A9DDF7",
   accentFill: "#E8F4FB",
+  spark: "#FFC220",
+  sparkGlow: "rgba(255, 194, 32, 0.65)",
+  onAccent: "#FBFAF7",
+  warmFill: "#F4F1E9",
 
   line: "#D6E5F1",
   lineStrong: "#9FB6D4",
@@ -97,12 +111,15 @@ export const briefsTheme: Theme = {
   fontSans: '"Everyday Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif',
 
   radius: "12px",
-  nodeRadius: "4",
+  nodeRadius: "8",
+  slotRadius: "6",
+  chipRadius: "4",
   duration: "420ms",
   ease: "cubic-bezier(0.32, 0.72, 0, 1)",
+  labelTracking: "0.14em",
 
   typeLabel: "9.5px",
-  typeTitle: "12px",
+  typeTitle: "12.5px",
   typeHeader: "10.5px",
   typeCounter: "26px",
 };
@@ -122,6 +139,10 @@ export const slateTheme: Theme = {
   accent: "#B4530A",
   accentSoft: "#E8B98A",
   accentFill: "#FBF0E4",
+  spark: "#2F6E8F",
+  sparkGlow: "rgba(47, 110, 143, 0.55)",
+  onAccent: "#FFFFFF",
+  warmFill: "#EEEEEA",
 
   line: "#DEDFDB",
   lineStrong: "#B3B6B0",

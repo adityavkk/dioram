@@ -2,6 +2,8 @@ export { node, slot, type NodeSpec, type SlotSpec } from "./node";
 export { edge, lane, type EdgeSpec, type LaneSpec } from "./edge";
 export {
   packet,
+  pulse,
+  chip,
   badge,
   label,
   counter,
@@ -9,6 +11,8 @@ export {
   phaseStrip,
   frame,
   type PacketSpec,
+  type PulseSpec,
+  type ChipSpec,
   type BadgeSpec,
   type LabelSpec,
   type CounterSpec,

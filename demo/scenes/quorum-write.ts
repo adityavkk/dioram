@@ -9,8 +9,9 @@
  */
 
 import {
-  defineScene, badge, counter, edge, label, meter, node, packet, phaseStrip,
-  column, easeInOut, lerpPoint, phase, type Params, type Tone,
+  defineScene, badge, counter, edge, label, meter, node, packet, phaseStrip, pulse,
+  column, easeInOut, phase, pointOnBezier, type Params, type Tone,
+  type Child,
 } from "../../src";
 
 type ReplicaState = "idle" | "proposing" | "acked" | "offline" | "applied";
@@ -147,13 +148,14 @@ export const quorumWrite = defineScene<QuorumState>({
     const { decided, flight } = state;
     const decidedTone: Tone = decided === "commit" ? "ok" : decided === "abort" ? "risk" : "accent";
 
-    const out = [
+    const out: Child[] = [
       phaseStrip({ key: "phases", x: 66, y: 22, w: 756, phases: PHASES, active: state.phase }),
       label({ key: "l1", x: 66, y: 70, text: "leader", variant: "label" }),
       label({ key: "l2", x: REP.x, y: 70, text: "replicas", variant: "label" }),
     ];
 
-    // Wires, drawn under the boxes.
+    // Wires, drawn under the boxes. A wire is at rest until it carries this
+    // phase's traffic, then it goes hot — one thing lit at a time.
     ys.forEach((y, i) => {
       const offline = state.replicas[i] === "offline";
       out.push(
@@ -163,8 +165,9 @@ export const quorumWrite = defineScene<QuorumState>({
           to: { x: REP.x, y: y + REP.h / 2 },
           gap: [4, 6],
           variant: offline ? "dashed" : "solid",
-          tone: offline ? "risk" : "neutral",
+          tone: offline ? "risk" : undefined,
           state: offline ? "idle" : undefined,
+          hot: Boolean(flight) && !offline,
         }),
       );
     });
@@ -224,8 +227,9 @@ export const quorumWrite = defineScene<QuorumState>({
       );
     });
 
-    // In-flight messages. Offline replicas simply never produce a return
-    // packet — the absence is the failure, no cross or skull needed.
+    // In-flight messages ride the same curve as their wire. Offline replicas
+    // simply never produce a return packet — the absence is the failure, no
+    // cross or skull needed.
     if (flight) {
       const from = { x: COORD.x + COORD.w + 6, y: CENTER_Y };
       ys.forEach((y, i) => {
@@ -235,19 +239,28 @@ export const quorumWrite = defineScene<QuorumState>({
         const eased = easeInOut(phase(t, i * 0.09, 0.72 + i * 0.09));
         const dropped = rs === "offline";
         const travel = dropped ? eased * 0.45 : eased;
-        const pos =
-          flight === "ack" ? lerpPoint(to, from, travel) : lerpPoint(from, to, travel);
-        const text = flight === "propose" ? "PROPOSE" : flight === "ack" ? "ACK" : decided === "commit" ? "APPLY" : "ABORT";
+        const a = flight === "ack" ? to : from;
+        const b = flight === "ack" ? from : to;
+        const pos = pointOnBezier(a, b, travel);
+        // The label trails the pulse, which keeps it off the card it is
+        // arriving at. The spark reaches the edge; the text never does.
+        const labelPos = pointOnBezier(a, b, travel * 0.84);
+        const text =
+          flight === "propose" ? "PROPOSE" : flight === "ack" ? "ACK" : decided === "commit" ? "APPLY" : "ABORT";
         out.push(
           packet({
             key: `p-${i}`,
-            x: pos.x,
-            y: pos.y,
+            x: labelPos.x,
+            y: labelPos.y - 14,
             label: text,
             tone: dropped ? "risk" : flight === "ack" ? "ok" : decided === "abort" ? "risk" : "accent",
             state: dropped ? "dropped" : undefined,
           }),
         );
+        // The spark rides the wire itself; the label sits clear of it.
+        if (!dropped) {
+          out.push(pulse({ key: `s-${i}`, x: pos.x, y: pos.y, r: 4, trail: 12 }));
+        }
       });
     }
 
@@ -265,5 +278,20 @@ export const quorumWrite = defineScene<QuorumState>({
     );
 
     return out;
+  },
+
+  verdict: ({ state, params }) => {
+    const n = countOf(params);
+    const down = Math.min(downOf(params), n);
+    const quorum = quorumOf(n);
+    const live = n - down;
+    if (!state.decided) {
+      return down === 0
+        ? `A cluster of ${n + 1} needs ${quorum} to agree. All replicas are reachable.`
+        : `${down} of ${n} replicas are unreachable. ${live + 1} votes are available; ${quorum} are needed.`;
+    }
+    return state.decided === "commit"
+      ? `Committed on ${live + 1} of ${quorum} needed. You can lose ${live + 1 - quorum} more and still write.`
+      : `Aborted with ${live + 1} of ${quorum}. The work was identical; only the arithmetic failed. Refusing beats a split brain.`;
   },
 });

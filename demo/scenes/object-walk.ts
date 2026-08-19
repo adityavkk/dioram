@@ -10,8 +10,8 @@
  */
 
 import {
-  defineScene, badge, counter, edge, label, lane, node, packet, slot,
-  easeInOut, phase, lerp, type Params,
+  defineScene, badge, counter, edge, label, lane, node, packet, pulse, slot,
+  bezierPath, pointOnBezier, easeInOut, phase, type Child, type Params,
 } from "../../src";
 
 interface Obj {
@@ -178,7 +178,7 @@ export const objectWalk = defineScene<WalkState>({
     // packet lands so arrival and appearance read as one event.
     const arriving = dir === "back" ? phase(t, 0.45, 0.95) : 1;
 
-    const out = [
+    const out: Child[] = [
       label({ key: "l1", x: 30, y: 30, text: "Object graph", variant: "label" }),
       label({ key: "l2", x: 612, y: 30, text: "Remote store", variant: "label" }),
       badge({ key: "ref", x: 30, y: 44, text: "main -> c8f3", tone: "accent" }),
@@ -196,6 +196,7 @@ export const objectWalk = defineScene<WalkState>({
             from: { x: o.x + SLOT_W / 2, y: o.y + SLOT_H },
             to: { x: child.x + SLOT_W / 2, y: child.y },
             gap: [2, 4],
+            axis: "v",
             tone: isFetched(dep) ? "neutral" : "muted",
             state: isFetched(dep) ? undefined : "idle",
           }),
@@ -223,13 +224,24 @@ export const objectWalk = defineScene<WalkState>({
       );
     }
 
-    // The wire, and the store that sits at the far end of it.
+    // The wire, and the store that sits at the far end of it. The wire is a
+    // routed S-curve at rest and goes hot only while it carries a request.
     out.push(
-      lane({ key: "wire", from: LANE_FROM, to: LANE_TO }),
+      lane({ key: "wire-rest", from: LANE_FROM, to: LANE_TO }),
+      dir
+        ? edge({
+            key: "wire-hot",
+            from: dir === "out" ? LANE_FROM : LANE_TO,
+            to: dir === "out" ? LANE_TO : LANE_FROM,
+            hot: true,
+            arrow: false,
+            progress: phase(t, 0, 0.35),
+          })
+        : null,
       label({
         key: "wire-label",
         x: (LANE_FROM.x + LANE_TO.x) / 2,
-        y: LANE_Y - 22,
+        y: LANE_Y - 30,
         text: `${rttOf(params)} ms`,
         anchor: "middle",
         variant: "label",
@@ -240,7 +252,7 @@ export const objectWalk = defineScene<WalkState>({
         y: STORE.y,
         w: STORE.w,
         h: STORE.h,
-        title: "object store",
+        title: "Object store",
         subtitle: "content-addressed",
         kind: "store",
         children: OBJECTS.map((o) => {
@@ -261,28 +273,35 @@ export const objectWalk = defineScene<WalkState>({
       }),
     );
 
-    // Packets: tweened per frame, staggered so a batch reads as several
-    // messages riding one round trip rather than one fat message.
+    // The pulse rides the wire; a single summary label hangs below it. Showing
+    // one packet per object put three labels on one line of wire and made the
+    // batch unreadable — the store already highlights exactly which objects
+    // are in the request.
     if (dir && inflight.length > 0) {
-      inflight.forEach((id, i) => {
-        const stagger = i * 0.07;
-        const local = phase(t, stagger, 0.86 + stagger);
-        const eased = easeInOut(local);
-        const x =
-          dir === "out"
-            ? lerp(LANE_FROM.x, LANE_TO.x, eased)
-            : lerp(LANE_TO.x, LANE_FROM.x, eased);
-        const spread = (i - (inflight.length - 1) / 2) * 22;
-        out.push(
-          packet({
-            key: `pkt-${id}`,
-            x,
-            y: LANE_Y + spread,
-            label: dir === "out" ? `GET ${id}` : `200 ${id}`,
-            tone: dir === "out" ? "accent" : "ok",
-          }),
-        );
-      });
+      const a = dir === "out" ? LANE_FROM : LANE_TO;
+      const b = dir === "out" ? LANE_TO : LANE_FROM;
+      const eased = easeInOut(phase(t, 0, 0.82));
+      const pos = pointOnBezier(a, b, eased);
+      const many = inflight.length > 1;
+      const first = inflight[0] as string;
+      out.push(
+        pulse({
+          key: "spark",
+          x: pos.x,
+          y: pos.y,
+          trail: 16,
+          heading: bezierPath(a, b).angle,
+        }),
+        packet({
+          key: "pkt",
+          x: pos.x,
+          y: pos.y + 22,
+          label: dir === "out"
+            ? many ? `GET x${inflight.length}` : `GET ${first}`
+            : many ? `200 x${inflight.length}` : `200 ${first}`,
+          tone: dir === "out" ? "accent" : "ok",
+        }),
+      );
     }
 
     const rtt = rttOf(params);
@@ -301,5 +320,19 @@ export const objectWalk = defineScene<WalkState>({
     );
 
     return out;
+  },
+
+  verdict: ({ state, params }) => {
+    const rtt = rttOf(params);
+    const batched = (params.batched ?? 1) >= 1;
+    if (state.roundTrips === 0) return "The ref names one commit. Everything else has to be discovered.";
+    if (state.fetched.length < OBJECTS.length) {
+      return batched
+        ? "Each round trip asks for the whole frontier, so depth sets the cost, not object count."
+        : "Each round trip asks for exactly one object, so every object costs a full latency.";
+    }
+    return `${OBJECTS.length} objects in ${state.roundTrips} round trips: ${state.roundTrips * rtt} ms of pure waiting. ${
+      batched ? "Batching made depth the limit." : "Unbatched, object count is the limit."
+    }`;
   },
 });
