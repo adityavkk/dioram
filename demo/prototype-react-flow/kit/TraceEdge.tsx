@@ -1,8 +1,8 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyflow/react";
 import { clamp, easeInOut, lerpPoint, type Point } from "../../../src/core/geom";
-import { flightProgress, type Flight } from "../checkout.motion";
-import { useSceneValue } from "./playback";
+import { flightProgress, type Flight } from "./packets";
+import { usePlaybackValue } from "./playback";
 import { useMotionPreferences } from "./motion-preferences";
 
 const NO_FLIGHTS: Flight[] = [];
@@ -16,8 +16,8 @@ export const TraceEdge = memo(function TraceEdge(props: EdgeProps) {
   const [path, x, y] = getBezierPath(props);
   const wire = useRef<SVGPathElement>(null);
   const [geometry, setGeometry] = useState<{ path: string; points: Point[] } | null>(null);
-  const flights = useSceneValue((f) => f.state.flights[props.id] ?? NO_FLIGHTS, NO_FLIGHTS);
-  const t = useSceneValue((f) => f.state.flights[props.id] ? f.t : 0, 0);
+  const flights = usePlaybackValue((v) => v.motion.flights?.[props.id] ?? NO_FLIGHTS, NO_FLIGHTS);
+  const t = usePlaybackValue((v) => v.motion.flights?.[props.id] ? v.frame.t : 0, 0);
   const { style, reduced } = useMotionPreferences();
   const rich = style === "rich" && !reduced;
   const active = flights.length > 0;
@@ -41,24 +41,24 @@ export const TraceEdge = memo(function TraceEdge(props: EdgeProps) {
       const progress = flightProgress(flight, t);
       if (progress === null) return null;
       const eased = easeInOut(progress);
-      const distance = flight.direction === 1 ? eased : 1 - eased;
+      const distance = flight.direction === "forward" ? eased : 1 - eased;
       const head = along(points, distance);
       const before = along(points, distance - 0.005);
       const after = along(points, distance + 0.005);
       const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
       // Replies use a small parallel offset so opposing packets remain legible.
-      const lane = flight.direction === -1 ? 6 : -3;
+      const lane = flight.direction === "reverse" ? 6 : -3;
       const dx = -(after.y - before.y) / length * lane;
       const dy = (after.x - before.x) / length * lane;
-      return <g key={`${flight.kind}-${flight.order}`} data-packet={props.id} data-order={flight.order} data-direction={flight.direction} data-tone={flight.kind} aria-hidden="true">
+      return <g key={flight.id} data-packet={props.id} data-flight={flight.id} data-order={flight.label} data-direction={flight.direction} data-tone={flight.kind} aria-hidden="true">
         {rich && [1, 2, 3, 4].map((lag) => {
-          const tail = along(points, distance - flight.direction * lag * 0.018);
+          const tail = along(points, distance - (flight.direction === "forward" ? 1 : -1) * lag * 0.018);
           return <circle key={lag} className="packet-tail" cx={tail.x + dx} cy={tail.y + dy} r={3.3 - lag * 0.45} opacity={(5 - lag) * 0.14} />;
         })}
         <g className="packet-head" data-progress={progress.toFixed(6)} transform={`translate(${head.x + dx}, ${head.y + dy})`}>
           {rich && <circle className="packet-halo" r="12" opacity="0.13" />}
           {flight.kind === "ack" || flight.kind === "reject" ? <rect x="-9" y="-8" width="18" height="16" rx="4" /> : <circle r={rich ? 8 : 5} />}
-          {rich && <text y="3.5" textAnchor="middle">{flight.kind === "reject" ? `${flight.order}×` : flight.order}</text>}
+          {rich && <text y="3.5" textAnchor="middle">{flight.kind === "reject" ? `${flight.label}×` : flight.label}</text>}
         </g>
       </g>;
     })}

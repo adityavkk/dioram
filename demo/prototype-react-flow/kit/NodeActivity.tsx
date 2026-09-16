@@ -1,9 +1,9 @@
-import { useSceneValue } from "./playback";
+import { usePlaybackValue } from "./playback";
 import { useMotionPreferences } from "./motion-preferences";
 
 export function NodeActivity({ id }: { id: string }) {
-  const activity = useSceneValue((f) => f.state.activity[id] ?? null, null);
-  const t = useSceneValue((f) => f.state.activity[id] ? f.t : 0, 0);
+  const activity = usePlaybackValue((v) => v.motion.activity?.[id] ?? null, null);
+  const t = usePlaybackValue((v) => v.motion.activity?.[id] ? v.frame.t : 0, 0);
   const { style, reduced } = useMotionPreferences();
   const rich = style === "rich" && !reduced;
   const intensity = activity && rich ? Math.sin(Math.PI * t) ** 2 : 0;

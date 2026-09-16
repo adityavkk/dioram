@@ -23,7 +23,7 @@
 .motion-control { display: flex; align-items: center; gap: 8px; margin-left: 10px; font-size: 12px; }
 .motion-control select { font-size: 13px; }
 .motion-control > span { max-width: 155px; color: var(--dio-muted); font-size: 11px; line-height: 1.3; }
-.order-slots { display: flex; gap: 5px; margin: 18px 0 12px; }
+.order-slots { display: grid; gap: 5px; margin: 18px 0 12px; }
 .order-slot { display: grid; place-items: center; flex: 1; height: 27px; border: 1px solid var(--store-stroke); border-radius: 4px; font-size: 11px; font-variant-numeric: tabular-nums; }
 .job-absent { border-style: dashed; color: var(--store-ink); }
 .job-queued { background: var(--motion-request); color: #001e60; border-color: #8a6a46; }

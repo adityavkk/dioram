@@ -7,7 +7,8 @@
     "fonts": "node prepare-fonts.mjs",
     "check": "tsc --noEmit",
     "build": "bun run check && bun run fonts && vite build",
-    "capture": "bun run build && bun capture.ts"
+    "capture": "bun run build && bun capture.ts",
+    "check:models": "bun run checks/authoring.ts"
   },
   "dependencies": {
     "@xyflow/react": "12.11.6",

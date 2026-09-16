@@ -166,3 +166,16 @@ pre { font-family: var(--dio-font-mono); font-size: 11px; line-height: 1.8; over
   .source-panel pre { height: 270px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+
+.example-switcher { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 22px; }
+.example-switcher a { padding: 7px 12px; border: 1px solid var(--dio-line); border-radius: 5px; font-size: 13px; text-decoration: none; }
+.example-switcher a[aria-current] { background: var(--compute-fill); border-color: var(--compute-stroke); color: var(--compute-ink); }
+.scene-parameters { display: flex; flex-wrap: wrap; gap: 18px; padding-top: 15px; }
+.scene-parameters label { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.scene-parameters input { accent-color: var(--dio-accent); min-width: 0; }
+.scene-parameters output { min-width: 20px; }
+.attempt-history { display: flex; flex-wrap: wrap; gap: 8px; }
+.attempt-history span { padding: 3px 8px; border: 1px solid var(--dio-line); border-radius: 4px; }
+.attempt-history [data-status="timed out"] { color: var(--motion-reject); border-color: var(--motion-reject); }
+.attempt-history [data-status="acknowledged"] { color: var(--motion-ack); border-color: var(--motion-ack); }
+.source-tabs { flex-wrap: wrap; }

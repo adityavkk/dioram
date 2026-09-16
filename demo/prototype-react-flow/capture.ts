@@ -5,12 +5,16 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs, promisify } from "node:util";
 import { preview } from "vite";
+import { scenarios, exampleId } from "./examples/catalog";
 
 const { values } = parseArgs({ options: {
-  scenario: { type: "string", default: "approved" }, at: { type: "string", default: "end" },
+  example: { type: "string", default: "checkout" }, scenario: { type: "string" }, at: { type: "string", default: "end" },
   variant: { type: "string", default: "inspect" }, out: { type: "string", default: ".tmp/checkout.png" },
 } });
-if (!["approved", "declined", "slow"].includes(values.scenario)) throw new Error("Scenario must be approved, declined, or slow.");
+const example = exampleId(values.example);
+if (example !== values.example) throw new Error("Example must be checkout, retry, or quorum.");
+const scenario = values.scenario ?? scenarios[example][0]!.id;
+if (!scenarios[example].some((item) => item.id === scenario)) throw new Error(`Unknown ${example} scenario: ${scenario}`);
 if (!["inspect", "story", "workbench"].includes(values.variant)) throw new Error("Unknown prototype variant.");
 const at = values.at === "end" ? 1 : Number(values.at);
 if (!Number.isFinite(at) || at < 0 || at > 1) throw new Error("Time must be end or a progress value from 0 to 1.");
@@ -26,7 +30,8 @@ const server = await preview({ configFile: resolve("vite.config.ts"), preview: {
 const address = server.httpServer.address();
 if (!address || typeof address === "string") throw new Error("No preview address.");
 const url = new URL(`http://127.0.0.1:${address.port}/`);
-url.searchParams.set("scenario", values.scenario);
+url.searchParams.set("example", example);
+url.searchParams.set("scenario", scenario);
 url.searchParams.set("at", String(at));
 url.searchParams.set("variant", values.variant);
 try {
@@ -55,7 +60,7 @@ try {
   const metadata = {
     sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
     dirty: execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim().length > 0,
-    scenario: values.scenario, progress: at, variant: values.variant,
+    example, scenario, progress: at, variant: values.variant,
     viewport: { width: 1440, height }, theme: "light", everydaySansLoaded: font === "true",
     frame: JSON.parse(frame), motion, assets,
     note: "Browser raster capture. No promise of byte-identical images or vector export.",

@@ -35,7 +35,10 @@ export function Layout({ recipe, revision, observeOnly = false, report }: { reci
           return { id: node.id, width: node.measured?.width ?? 220, height: node.measured?.height ?? 150, ports,
             layoutOptions: { "elk.portConstraints": "FIXED_SIDE" } };
         });
-        const result = await elk.layout({ id: "checkout", layoutOptions: {
+        const ids = new Set([...children.map((node) => node.id), ...flow.getEdges().map((edge) => edge.id)]);
+        let rootId = "diagram";
+        while (ids.has(rootId)) rootId += "_";
+        const result = await elk.layout({ id: rootId, layoutOptions: {
           "elk.algorithm": "layered", "elk.direction": direction,
           "elk.layered.nodePlacement.bk.fixedAlignment": "BALANCED",
           "elk.spacing.nodeNode": "60", "elk.layered.spacing.nodeNodeBetweenLayers": "105",

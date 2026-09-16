@@ -1,7 +1,7 @@
 import { memo, createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from "@xyflow/react";
 import type { CardNode } from "./definition";
-import { useSceneValue } from "./playback";
+import { usePlaybackValue } from "./playback";
 import { NodeActivity } from "./NodeActivity";
 
 export const Direction = createContext<"RIGHT" | "DOWN">("RIGHT");
@@ -11,7 +11,7 @@ export function NodeCard({ kind = "service", children }: { kind?: string; childr
 export function NodeHeader({ children }: { children: ReactNode }) { return <div className="node-title">{children}</div>; }
 export function NodeBody({ children }: { children: ReactNode }) { return <div className="node-body">{children}</div>; }
 export function NodeStatus({ id }: { id: string }) {
-  const status = useSceneValue((f) => f.state.statuses[id] ?? "Idle", "Static");
+  const status = usePlaybackValue((v) => v.motion.statuses?.[id] ?? "Idle", "Static");
   return <span className="node-status" data-status={status}>{status}</span>;
 }
 export const Card = memo(function Card({ id, data }: NodeProps<CardNode>) {
