@@ -145,3 +145,9 @@ screenshotting the figure element, then encodes with ffmpeg. The capture page pi
 
 This is only possible because playback is a lookup. A screen recorder would produce a different
 file every run; this produces the same one.
+
+## Proposed React Flow target
+
+See [Dioram with React Flow](react-flow-proposal.md) for the repository evaluation,
+prior-art research, optional primitive API, and delivery gates. This is a proposal,
+not an implemented renderer; the SVG architecture above remains current.

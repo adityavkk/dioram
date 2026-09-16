@@ -1,0 +1,8 @@
+{
+  "deterministicSamplesPassed": 40,
+  "requiresBrowserCleanup": true,
+  "emptyStepStateDefined": false,
+  "frameIdentityStable": false,
+  "unknownParameterAccepted": true,
+  "NaNProgressAccepted": true
+}
