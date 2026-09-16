@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Background, Controls, ReactFlow, type Edge, type Node, type ReactFlowProps } from "@xyflow/react";
-import { Card, Direction, TraceEdge } from "./cards";
+import { Card, Direction } from "./cards";
+import { TraceEdge } from "./TraceEdge";
 import type { DiagramDefinition } from "./definition";
 import { Layout } from "./layout";
 

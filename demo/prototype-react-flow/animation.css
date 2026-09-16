@@ -1,0 +1,51 @@
+/* Richer motion stays a function of the scene clock. No CSS animation timers. */
+:root { --motion-request: #efc35a; --motion-ack: #42694b; --motion-reject: #a33f33; --motion-event: #416b87; }
+:root[data-theme="dark"] { --motion-ack: #81b88d; --motion-reject: #f2927c; --motion-event: #9cbdd8; }
+[data-tone="request"] { --motion-color: var(--motion-request); --packet-ink: #001e60; }
+[data-tone="ack"] { --motion-color: var(--motion-ack); --packet-ink: #fffdf9; }
+[data-tone="reject"] { --motion-color: var(--motion-reject); --packet-ink: #fffdf9; }
+[data-tone="event"] { --motion-color: var(--motion-event); --packet-ink: #fffdf9; }
+[data-theme="dark"] [data-tone="ack"], [data-theme="dark"] [data-tone="reject"], [data-theme="dark"] [data-tone="event"] { --packet-ink: #121d2b; }
+.diagram { height: 640px; }
+.node-card { position: relative; }
+.node-activity { height: 23px; margin-top: 8px; pointer-events: none; --activity-color: var(--motion-color, var(--dio-accent)); }
+.node-aura { position: absolute; inset: -6px; border: 2px solid var(--activity-color); border-radius: 12px; transform-origin: center; }
+.activity-label { display: block; height: 15px; line-height: 15px; font-size: 10px; white-space: nowrap; }
+.activity-track { display: block; height: 3px; margin-top: 5px; overflow: hidden; border-radius: 2px; }
+.activity-track > span { display: block; height: 100%; background: var(--activity-color); transform-origin: left; }
+.packet-head > circle, .packet-head > rect, .packet-tail { fill: var(--motion-color); }
+.packet-head > circle:not(.packet-halo), .packet-head > rect { stroke: var(--dio-ink); stroke-width: 0.8; }
+.packet-head > text { fill: var(--packet-ink); font: 600 10px var(--dio-font-sans); }
+.packet-head, .packet-tail, .active-wire { pointer-events: none; }
+.edge-active { font-weight: 600; }
+.figure-tools-actions { display: flex; gap: 8px; align-items: flex-start; flex-shrink: 0; }
+.figure-tools .quick-play { background: var(--dio-ink); color: var(--dio-card); min-width: 72px; font-weight: 600; }
+.motion-control { display: flex; align-items: center; gap: 8px; margin-left: 10px; font-size: 12px; }
+.motion-control select { font-size: 13px; }
+.motion-control > span { max-width: 155px; color: var(--dio-muted); font-size: 11px; line-height: 1.3; }
+.order-slots { display: flex; gap: 5px; margin: 18px 0 12px; }
+.order-slot { display: grid; place-items: center; flex: 1; height: 27px; border: 1px solid var(--store-stroke); border-radius: 4px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.job-absent { border-style: dashed; color: var(--store-ink); }
+.job-queued { background: var(--motion-request); color: #001e60; border-color: #8a6a46; }
+.job-working { background: var(--compute-stroke); border-color: var(--compute-stroke); color: #fffdf9; }
+.job-done { background: var(--motion-ack); color: #fffdf9; }
+[data-theme="dark"] .job-working, [data-theme="dark"] .job-done { color: #121d2b; }
+.worker-tracks { margin-bottom: 13px; }
+.worker-track { display: grid; grid-template-columns: 20px 1fr 44px; gap: 8px; align-items: center; height: 18px; font-size: 10px; }
+.worker-track > span:last-child { text-align: right; }
+.worker-track > i { height: 4px; border: 1px solid var(--store-stroke); border-radius: 2px; overflow: hidden; }
+.worker-track > i > i { display: block; height: 100%; background: var(--store-stroke); transform-origin: left; }
+.motion-summary { padding: 12px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; border-top: 1px solid var(--dio-line); font-size: 11px; }
+.motion-legend, .queue-totals { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.motion-legend span { display: flex; gap: 5px; align-items: center; }
+.motion-legend span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--motion-color); border: 1px solid var(--dio-line); }
+.queue-totals { font-variant-numeric: tabular-nums; }
+.queue-totals b { display: inline-block; min-width: 12px; font-size: 14px; }
+@media (max-width: 700px) {
+  .diagram { height: 460px; }
+  .motion-control { margin-left: 0; }
+  .motion-summary { padding: 12px 15px; gap: 10px; }
+  .motion-legend { gap: 9px; }
+  .motion-legend strong { width: 100%; }
+  .queue-totals { gap: 20px; }
+}

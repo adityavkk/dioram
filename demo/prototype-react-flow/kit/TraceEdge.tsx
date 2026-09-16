@@ -1,0 +1,67 @@
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyflow/react";
+import { clamp, easeInOut, lerpPoint, type Point } from "../../../src/core/geom";
+import { flightProgress, type Flight } from "../checkout.motion";
+import { useSceneValue } from "./playback";
+import { useMotionPreferences } from "./motion-preferences";
+
+const NO_FLIGHTS: Flight[] = [];
+function along(points: Point[], fraction: number): Point {
+  const index = clamp(fraction, 0, 1) * (points.length - 1);
+  const low = Math.floor(index);
+  return lerpPoint(points[low]!, points[Math.min(low + 1, points.length - 1)]!, index - low);
+}
+
+export const TraceEdge = memo(function TraceEdge(props: EdgeProps) {
+  const [path, x, y] = getBezierPath(props);
+  const wire = useRef<SVGPathElement>(null);
+  const [geometry, setGeometry] = useState<{ path: string; points: Point[] } | null>(null);
+  const flights = useSceneValue((f) => f.state.flights[props.id] ?? NO_FLIGHTS, NO_FLIGHTS);
+  const t = useSceneValue((f) => f.state.flights[props.id] ? f.t : 0, 0);
+  const { style, reduced } = useMotionPreferences();
+  const rich = style === "rich" && !reduced;
+  const active = flights.length > 0;
+  useLayoutEffect(() => {
+    const line = wire.current;
+    if (!line) return;
+    const length = line.getTotalLength();
+    // Sample the actual native path only when geometry changes, not every tick.
+    const points = Array.from({ length: 161 }, (_, i) => {
+      const p = line.getPointAtLength(length * i / 160);
+      return { x: p.x, y: p.y };
+    });
+    setGeometry({ path, points });
+  }, [path]);
+  const points = geometry?.path === path ? geometry.points : null;
+  return <>
+    <BaseEdge id={props.id} path={path} markerEnd={props.markerEnd} style={{ stroke: active ? "var(--dio-accent)" : "var(--dio-edge)", strokeWidth: active ? 2.5 : 1.5 }} />
+    <path ref={wire} d={path} fill="none" stroke="none" />
+    {rich && active && <path className="active-wire" d={path} fill="none" stroke="var(--dio-accent)" strokeWidth="7" opacity="0.08" />}
+    {!reduced && points && flights.map((flight) => {
+      const progress = flightProgress(flight, t);
+      if (progress === null) return null;
+      const eased = easeInOut(progress);
+      const distance = flight.direction === 1 ? eased : 1 - eased;
+      const head = along(points, distance);
+      const before = along(points, distance - 0.005);
+      const after = along(points, distance + 0.005);
+      const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
+      // Replies use a small parallel offset so opposing packets remain legible.
+      const lane = flight.direction === -1 ? 6 : -3;
+      const dx = -(after.y - before.y) / length * lane;
+      const dy = (after.x - before.x) / length * lane;
+      return <g key={`${flight.kind}-${flight.order}`} data-packet={props.id} data-order={flight.order} data-direction={flight.direction} data-tone={flight.kind} aria-hidden="true">
+        {rich && [1, 2, 3, 4].map((lag) => {
+          const tail = along(points, distance - flight.direction * lag * 0.018);
+          return <circle key={lag} className="packet-tail" cx={tail.x + dx} cy={tail.y + dy} r={3.3 - lag * 0.45} opacity={(5 - lag) * 0.14} />;
+        })}
+        <g className="packet-head" data-progress={progress.toFixed(6)} transform={`translate(${head.x + dx}, ${head.y + dy})`}>
+          {rich && <circle className="packet-halo" r="12" opacity="0.13" />}
+          {flight.kind === "ack" || flight.kind === "reject" ? <rect x="-9" y="-8" width="18" height="16" rx="4" /> : <circle r={rich ? 8 : 5} />}
+          {rich && <text y="3.5" textAnchor="middle">{flight.kind === "reject" ? `${flight.order}×` : flight.order}</text>}
+        </g>
+      </g>;
+    })}
+    {props.label && <EdgeLabelRenderer><span className={`edge-label nodrag nopan${active ? " edge-active" : ""}`} style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}>{props.label}</span></EdgeLabelRenderer>}
+  </>;
+});

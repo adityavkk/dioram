@@ -10,7 +10,7 @@ const { values } = parseArgs({ options: {
   scenario: { type: "string", default: "approved" }, at: { type: "string", default: "end" },
   variant: { type: "string", default: "inspect" }, out: { type: "string", default: ".tmp/checkout.png" },
 } });
-if (!["approved", "declined"].includes(values.scenario)) throw new Error("Scenario must be approved or declined.");
+if (!["approved", "declined", "slow"].includes(values.scenario)) throw new Error("Scenario must be approved, declined, or slow.");
 if (!["inspect", "story", "workbench"].includes(values.variant)) throw new Error("Unknown prototype variant.");
 const at = values.at === "end" ? 1 : Number(values.at);
 if (!Number.isFinite(at) || at < 0 || at > 1) throw new Error("Time must be end or a progress value from 0 to 1.");
@@ -51,12 +51,13 @@ try {
   await hashFiles("dist");
   const font = (await browser("eval", "document.fonts.check('16px \"Everyday Sans\"')")).trim();
   const frame = (await browser("get", "text", "[data-testid=scene-state]")).trim();
+  const motion = JSON.parse((await browser("eval", `({ detail: document.querySelector('[aria-label="Motion detail"]')?.value, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches })`)).trim());
   const metadata = {
     sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
     dirty: execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim().length > 0,
     scenario: values.scenario, progress: at, variant: values.variant,
     viewport: { width: 1440, height }, theme: "light", everydaySansLoaded: font === "true",
-    frame: JSON.parse(frame), assets,
+    frame: JSON.parse(frame), motion, assets,
     note: "Browser raster capture. No promise of byte-identical images or vector export.",
   };
   await writeFile(`${output}.json`, JSON.stringify(metadata, null, 2) + "\n");

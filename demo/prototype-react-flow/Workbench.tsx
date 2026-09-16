@@ -5,15 +5,16 @@ import graphSource from "./checkout.diagram.tsx?raw";
 import customSource from "./QueueNode.tsx?raw";
 import { Diagram } from "./kit/Diagram";
 import { layered } from "./kit/definition";
-import { StateReadout, Transport, Verdict, usePlayback, useSceneValue } from "./kit/playback";
+import { StateReadout, Transport, Verdict, QuickPlay, usePlayback, useSceneValue } from "./kit/playback";
 import { checkoutScene } from "./checkout.scene";
+import { MotionSummary } from "./MotionSummary";
 
 // Three structurally different presentations of one authored graph. Throwaway.
 const variants = ["inspect", "story", "workbench"] as const;
 type Variant = typeof variants[number];
-const names = { inspect: "Inspect the system", story: "Follow one request", workbench: "Authoring workbench" };
+const names = { inspect: "Inspect the system", story: "Follow the batch", workbench: "Authoring workbench" };
 const details: Record<string, { title: string; owner: string; explanation: string }> = {
-  shop: { title: "Storefront", owner: "Customer experience", explanation: "Initiates checkout. This graph follows one request, not aggregate production traffic." },
+  shop: { title: "Storefront", owner: "Customer experience", explanation: "Initiates checkout. Six numbered example orders make concurrency visible. This is a bounded simulation, not production traffic." },
   api: { title: "Orders API", owner: "Checkout", explanation: "Stores a pending order, asks for authorization, then publishes only if payment succeeds." },
   orders: { title: "Orders", owner: "Order lifecycle", explanation: "A durable order record does not mean a successful payment. Declined orders remain available for retry." },
   payment: { title: "Payment provider", owner: "External boundary", explanation: "Authorization can fail independently of the order database. Switch the scenario to see that boundary." },
@@ -28,9 +29,10 @@ function Steps() {
   const store = usePlayback();
   const index = useSceneValue((f) => f.index, -1);
   const declined = useSceneValue((f) => f.params.declined ?? 0, 0);
-  return <aside className="story-panel"><p className="eyebrow">Request walkthrough</p><h2>Payment gates fulfillment.</h2>
+  const slow = useSceneValue((f) => f.params.slow ?? 0, 0);
+  return <aside className="story-panel"><p className="eyebrow">Six-order walkthrough</p><h2>Payment gates fulfillment.</h2>
     <p>Seek to any step. The graph changes from the same stored state, without replaying earlier work.</p>
-    <ol className="steps">{checkoutScene.steps({ declined }).map((step, i) => <li key={i}>
+    <ol className="steps">{checkoutScene.steps({ declined, slow }).map((step, i) => <li key={i}>
       <button disabled={!store} aria-current={i === index ? "step" : undefined} onClick={() => store?.runner.seekStep(i)}><span>{String(i + 1).padStart(2, "0")}</span>{step.label}</button>
     </li>)}</ol>
   </aside>;
@@ -112,7 +114,7 @@ export function Workbench() {
     <article className="figure-card" data-testid="capture">
       <header className="figure-heading"><div><p className="eyebrow">{String(variants.indexOf(variant) + 1).padStart(2, "0")} / {names[variant]}</p><p>Blue compute · sage state · tan external</p></div><span className="font-note">{font}</span></header>
       <div className="figure-tools"><nav aria-label="Focus a service">{Object.entries(details).map(([id, detail]) => <button key={id} aria-pressed={selected === id} onClick={() => focus(id)}>{detail.title}</button>)}</nav>
-        <button aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Compact canvas" : "Expand canvas"}</button></div>
+        <div className="figure-tools-actions"><QuickPlay /><button aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Compact canvas" : "Expand canvas"}</button></div></div>
       <div className="composition">
         {variant === "story" && <Steps />}
         {variant === "workbench" && <SourcePanel />}
@@ -131,11 +133,11 @@ export function Workbench() {
           <button onClick={() => focus(selected)}>Focus at readable size</button>
         </aside>}
       </div>
-      <Verdict /><Transport />
+      <MotionSummary /><Verdict /><Transport />
       <footer className="figure-footer"><span>5 native nodes / 4 native edges / 1 custom component</span><a href="?controlled=1&variant=workbench">Try caller-controlled state</a><a href={store ? "?static=1&variant=inspect" : "?variant=story"}>{store ? "Open without a scene" : "Add narrated playback"}</a></footer>
     </article>
     <section className="workbench-controls" aria-label="Author controls">
-      <div><p className="eyebrow">Try the composition</p><h2>No extra project for a custom node.</h2><p>Open the queue’s consumers. Switch the payment outcome. Rearrange a card and rewind: time should not reset your layout.</p></div>
+      <div><p className="eyebrow">Try the composition</p><h2>No extra project for a custom node.</h2><p>Replay a burst, then try a slow consumer or a declined payment. Compare Rich and Minimal motion. Rearrange a card and rewind: time should not reset your layout.</p></div>
       <div className="control-fields"><label>Layout <select disabled={controlled} value={layout} onChange={(event) => setLayout(event.target.value as typeof layout)}><option value="RIGHT">Layered, left to right</option><option value="DOWN">Layered, top to bottom</option><option value="manual">Keep current positions</option></select></label>
         <label className="checkbox"><input type="checkbox" checked={arrange} onChange={(event) => setArrange(event.target.checked)} />Enable node dragging</label>
         <button onClick={() => controlled ? flow?.fitView({ minZoom: 0.8, maxZoom: 1, duration: 0 }) : setLayoutRevision((n) => n + 1)}>{layout === "manual" ? "Fit current positions" : "Run layout again"}</button>
