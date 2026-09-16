@@ -1,0 +1,317 @@
+{
+  "runtimeCommit": "e4a48644c2027f161d0b2cb261d3c6c821c640da",
+  "model": {
+    "checkoutFrames": 25452,
+    "retryFrames": 2020,
+    "quorumFrames": 1212,
+    "totalFrames": 28684,
+    "scheduling": "passed",
+    "replyCausality": "passed",
+    "noRetryAfterAck": "passed",
+    "quorumBeforeLastReply": "passed",
+    "batchSizes": [
+      1,
+      12
+    ],
+    "retryParameterCombinations": 20,
+    "quorumParameterCombinations": 12
+  },
+  "modelCommand": "bun run --cwd demo/prototype-react-flow check:models",
+  "browser": {
+    "matrix": {
+      "scenarios": 10,
+      "samples": 110,
+      "count12": true,
+      "sourceTabs": true,
+      "runtimeCommit": "e4a48644c2027f161d0b2cb261d3c6c821c640da",
+      "sourceTabsCheckedAt": "04ebb781ee2828d5dbaa3f0eef357ad6e78901b6"
+    },
+    "presets": {
+      "checkout/approved": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "6 demo ordersRequestReplyDeclineQueue delivery0 queued0 working6 handled",
+        "terminalVerdict": "Conclusion6 confirmed. 6 jobs handled; 0 queued."
+      },
+      "checkout/declined": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "6 demo ordersRequestReplyDeclineQueue delivery0 queued0 working0 handled",
+        "terminalVerdict": "Conclusion6 rejected. 0 fulfillment jobs published."
+      },
+      "checkout/slow": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "6 demo ordersRequestReplyDeclineQueue delivery3 queued0 working3 handled",
+        "terminalVerdict": "Conclusion6 confirmed. 3 jobs handled; 3 queued."
+      },
+      "retry/recovered": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "Attempt history1: timed out2: acknowledged",
+        "terminalVerdict": "ConclusionAcknowledged on attempt 2. No later request is sent."
+      },
+      "retry/timeout": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "Attempt history1: timed out2: timed out3: timed out",
+        "terminalVerdict": "Conclusion3 attempts exhausted. The caller still does not know whether the work happened."
+      },
+      "retry/immediate": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "Attempt history1: acknowledged",
+        "terminalVerdict": "ConclusionAcknowledged on attempt 1. No later request is sent."
+      },
+      "quorum/all": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "Quorum reached3 ACKs received2 required0 not yet received",
+        "terminalVerdict": "ConclusionQuorum reached: 3 acknowledgements, 2 required."
+      },
+      "quorum/two": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "Quorum reached2 ACKs received2 required1 not yet received",
+        "terminalVerdict": "ConclusionQuorum reached: 2 acknowledgements, 2 required."
+      },
+      "quorum/one": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "Deadline exceeded1 ACKs received2 required2 not yet received",
+        "terminalVerdict": "ConclusionDeadline elapsed with 1 acknowledgements. Need 2."
+      },
+      "quorum/none": {
+        "frames": 11,
+        "repeatable": true,
+        "positionsStable": true,
+        "viewportStable": true,
+        "terminalSummary": "Deadline exceeded0 ACKs received2 required3 not yet received",
+        "terminalVerdict": "ConclusionDeadline elapsed with 0 acknowledgements. Need 2."
+      }
+    },
+    "seekSliderValues": [
+      0,
+      50,
+      180,
+      250,
+      330,
+      400,
+      530,
+      620,
+      760,
+      900,
+      1000
+    ],
+    "repeatSeek": [
+      330,
+      760,
+      330
+    ],
+    "count12": {
+      "repeatable": true,
+      "positionsStable": true,
+      "viewportStable": true,
+      "frames": 11
+    },
+    "packetLayers": {
+      "checkout/6/RIGHT": {
+        "frames": 101,
+        "visibleCentersChecked": 222,
+        "centersBlockedByLabels": 0,
+        "layersCorrect": true
+      },
+      "checkout/6/DOWN": {
+        "frames": 101,
+        "visibleCentersChecked": 222,
+        "centersBlockedByLabels": 0,
+        "layersCorrect": true
+      },
+      "checkout/12/RIGHT": {
+        "frames": 101,
+        "visibleCentersChecked": 441,
+        "centersBlockedByLabels": 0,
+        "layersCorrect": true
+      },
+      "checkout/12/DOWN": {
+        "frames": 101,
+        "visibleCentersChecked": 441,
+        "centersBlockedByLabels": 0,
+        "layersCorrect": true
+      },
+      "retry/0/RIGHT": {
+        "frames": 101,
+        "visibleCentersChecked": 12,
+        "centersBlockedByLabels": 0,
+        "layersCorrect": true
+      },
+      "retry/0/DOWN": {
+        "frames": 101,
+        "visibleCentersChecked": 12,
+        "centersBlockedByLabels": 0,
+        "layersCorrect": true
+      },
+      "quorum/0/RIGHT": {
+        "frames": 101,
+        "visibleCentersChecked": 96,
+        "centersBlockedByLabels": 0,
+        "layersCorrect": true
+      },
+      "quorum/0/DOWN": {
+        "frames": 101,
+        "visibleCentersChecked": 96,
+        "centersBlockedByLabels": 0,
+        "layersCorrect": true
+      }
+    },
+    "packetLayerNote": "808 samples, both layout directions. Temporarily enable hit testing to check visible packet centers. Packet z-index 1, label z-index 0. This is paint-order verification, not collision-free layout."
+  },
+  "smoke": {
+    "desktopAxe": {
+      "inapplicable": 48,
+      "incomplete": 2,
+      "passes": 41,
+      "violations": 0
+    },
+    "genericPlayback": {
+      "arbitraryState": true,
+      "freshObjectSelectors": true,
+      "independentClocks": true,
+      "isolated": true,
+      "rejectedParameters": 4,
+      "uniqueSliderIds": true
+    },
+    "playPauseFreeze": true,
+    "richMinimal": true,
+    "parameterControls": true,
+    "checkout/static": true,
+    "checkout/controlled": true,
+    "retry/static": true,
+    "retry/controlled": true,
+    "quorum/static": true,
+    "quorum/controlled": true,
+    "nativeMovementAndRewind": true,
+    "mobile": {
+      "overflow": false,
+      "queueFits": true,
+      "slots": 12
+    },
+    "mobileAxe": {
+      "inapplicable": 47,
+      "incomplete": 2,
+      "passes": 42,
+      "violations": 0
+    },
+    "reducedMotion": {
+      "auras": true,
+      "disabled": true,
+      "packets": 0
+    }
+  },
+  "hotReload": {
+    "sceneEdit": true,
+    "restoration": true,
+    "browserErrors": [],
+    "runtimeCommit": "492745ded07e87fe1c75b50ecf0f22f0f6176153"
+  },
+  "checks": {
+    "commands": [
+      "bun run check",
+      "bun run poc:check",
+      "bun run --cwd demo/prototype-react-flow check:models",
+      "bun run poc:build",
+      "bun run build:lib",
+      "git diff --check"
+    ],
+    "mainUnchanged": true,
+    "svgUnchanged": true,
+    "locksUnchanged": true,
+    "rootManifestUnchanged": true
+  },
+  "build": {
+    "applicationJavaScriptKB": 479.72,
+    "applicationJavaScriptGzipKB": 151.27,
+    "cssKB": 35.16,
+    "cssGzipKB": 7.27,
+    "lazyElkKB": 1441.37,
+    "lazyElkGzipKB": 438.36,
+    "svgKB": 26.83,
+    "svgGzipKB": 8.29,
+    "fontBytes": 334228,
+    "note": "Whole three-example application, including source views. Not isolated package costs."
+  },
+  "captures": [
+    {
+      "sourceCommit": "e4a48644c2027f161d0b2cb261d3c6c821c640da",
+      "dirty": false,
+      "example": "quorum",
+      "scenario": "all",
+      "progress": 0.535,
+      "variant": "story",
+      "everydaySansLoaded": true,
+      "motion": {
+        "detail": "rich",
+        "reduced": false
+      },
+      "file": "quorum-in-flight.png"
+    },
+    {
+      "sourceCommit": "e4a48644c2027f161d0b2cb261d3c6c821c640da",
+      "dirty": false,
+      "example": "retry",
+      "scenario": "recovered",
+      "progress": 0.32,
+      "variant": "story",
+      "everydaySansLoaded": true,
+      "motion": {
+        "detail": "rich",
+        "reduced": false
+      },
+      "file": "retry-ack.png"
+    },
+    {
+      "sourceCommit": "e4a48644c2027f161d0b2cb261d3c6c821c640da",
+      "dirty": false,
+      "example": "retry",
+      "scenario": "recovered",
+      "progress": 0.32,
+      "variant": "workbench",
+      "everydaySansLoaded": true,
+      "motion": {
+        "detail": "rich",
+        "reduced": false
+      },
+      "file": "retry-workbench.png"
+    }
+  ],
+  "limits": [
+    "Prototype only; no public package or merge into main.",
+    "Existing SVG engine and its known input/lifecycle limitations remain unchanged.",
+    "Pure model checks are repeatable; browser checks are probes, not a maintained regression suite.",
+    "Canvas contrast and upstream controls ARIA attributes still need manual review.",
+    "No physical touch-device check, large-graph performance profile, exhaustive lifecycle suite or briefs integration.",
+    "Retry models caller observations; quorum models a threshold, not consensus.",
+    "No generic simulator, camera choreography, topology transitions or scaffold CLI.",
+    "ELK remains a large in-process lazy chunk.",
+    "Scene parameters retain the engine numeric range/toggle model; domain state may have other types.",
+    "Default labels can overlap graph content. Packets render above annotations, without a global label-layout solver."
+  ]
+}

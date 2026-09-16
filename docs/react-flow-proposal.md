@@ -387,13 +387,13 @@ Defer a general visual editor, workflow executor, collaboration, undo history, e
 
 The implementation should start with the end-to-end checkout authoring example, not an inventory of wrappers.
 
-A throwaway source-level experiment is available on `poc/react-flow-authoring`. See [the prototype guide](react-flow-poc.md) for its scope, commands, and limits. It does not implement the proposed production entry point or complete the delivery gates.
+A throwaway source-level experiment with checkout, retry/timeout and quorum examples is available on `poc/react-flow-authoring`. See [the prototype guide](react-flow-poc.md) for its scope, commands, and limits. It does not implement the proposed production entry point or complete the delivery gates.
 
 ## Evidence and sources
 
 Local scope: `/Users/auk000v/dev/dioram`, branch `main`, HEAD `2253890`, including pre-existing edits to `package.json`, `src/core/geom.ts`, `src/primitives/edge.ts`, and `src/styles/dioram.css`. Those implementation edits were preserved. This proposal does not modify them.
 
-Verification: `bun run check`; Vite library build and declaration emission to temporary output; 40 targeted seek/quorum cases; browser desktop/mobile/dark/reduced-motion checks; direct API reproductions; Axe 4.12.1 audit. No React Flow prototype, latency benchmark, full assistive-technology test, or production export pipeline was implemented or verified.
+Original evaluation verification: `bun run check`; Vite library build and declaration emission to temporary output; 40 targeted seek/quorum cases; browser desktop/mobile/dark/reduced-motion checks; direct API reproductions; Axe 4.12.1 audit. That original evaluation did not implement or verify a React Flow prototype, latency benchmark, full assistive-technology test, or production export pipeline. Later prototype evidence is recorded separately in the prototype guide.
 
 One independent correctness review completed. A separate architecture scout was rejected for `model_verification_failed` (requested `gpt-5.6-luna:minimal`, observed `gpt-5.6-sol`); its output is not accepted evidence. The parent performed the source/build/browser checks described above. No fallback agent or model-alias change was used.
 

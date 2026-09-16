@@ -1,0 +1,16 @@
+{
+  "checkoutFrames": 25452,
+  "retryFrames": 2020,
+  "quorumFrames": 1212,
+  "totalFrames": 28684,
+  "scheduling": "passed",
+  "replyCausality": "passed",
+  "noRetryAfterAck": "passed",
+  "quorumBeforeLastReply": "passed",
+  "batchSizes": [
+    1,
+    12
+  ],
+  "retryParameterCombinations": 20,
+  "quorumParameterCombinations": 12
+}

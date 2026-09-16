@@ -1,0 +1,113 @@
+{
+  "sourceCommit": "e4a48644c2027f161d0b2cb261d3c6c821c640da",
+  "dirty": false,
+  "example": "quorum",
+  "scenario": "all",
+  "progress": 0.535,
+  "variant": "story",
+  "viewport": {
+    "width": 1440,
+    "height": 1469
+  },
+  "theme": "light",
+  "everydaySansLoaded": true,
+  "frame": {
+    "progress": 0.535,
+    "stepProgress": 0.65,
+    "playing": false,
+    "params": {
+      "acks": 3,
+      "required": 2
+    },
+    "state": {
+      "phase": "round",
+      "required": 2,
+      "replicas": [
+        {
+          "id": "a",
+          "flights": [
+            {
+              "start": 0.04,
+              "duration": 0.2,
+              "id": "a:request:0",
+              "label": "A",
+              "kind": "request",
+              "direction": "forward"
+            },
+            {
+              "start": 0.32,
+              "duration": 0.2,
+              "id": "a:reply:0",
+              "label": "A",
+              "kind": "ack",
+              "direction": "reverse"
+            }
+          ],
+          "request": "[Reference]",
+          "reply": "[Reference]"
+        },
+        {
+          "id": "b",
+          "flights": [
+            {
+              "start": 0.04,
+              "duration": 0.2,
+              "id": "b:request:0",
+              "label": "B",
+              "kind": "request",
+              "direction": "forward"
+            },
+            {
+              "start": 0.44000000000000006,
+              "duration": 0.2,
+              "id": "b:reply:0",
+              "label": "B",
+              "kind": "ack",
+              "direction": "reverse"
+            }
+          ],
+          "request": "[Reference]",
+          "reply": "[Reference]"
+        },
+        {
+          "id": "c",
+          "flights": [
+            {
+              "start": 0.04,
+              "duration": 0.2,
+              "id": "c:request:0",
+              "label": "C",
+              "kind": "request",
+              "direction": "forward"
+            },
+            {
+              "start": 0.56,
+              "duration": 0.2,
+              "id": "c:reply:0",
+              "label": "C",
+              "kind": "ack",
+              "direction": "reverse"
+            }
+          ],
+          "request": "[Reference]",
+          "reply": "[Reference]"
+        }
+      ],
+      "deadline": 0.9
+    }
+  },
+  "motion": {
+    "detail": "rich",
+    "reduced": false
+  },
+  "assets": {
+    "dist/index.html": "41bc3bcfa17354394a14a46bb3958580bbc006a4de0263c24afda895ce01b848",
+    "dist/fonts/EverydaySans-Medium.ttf": "fbc2bda5615226ce490f6a26c917aec53da36e5d0f6f919a80d2ddbe11b018fb",
+    "dist/fonts/EverydaySans-Bold.ttf": "446032090158275d8699ae0f9386183fabb5b92961ce0a6184d2257476aaeb28",
+    "dist/fonts/EverydaySans-Regular.ttf": "72de13a9a284d8e6a2d41c2ac34ee431a19a01990736d2d6c7c1171fb1616638",
+    "dist/assets/index-DCoF_U3i.css": "fe130c53e7976f0a614f96553de9013f9c6b397266e5a9874dcf4daadd8a6535",
+    "dist/assets/index-DkiAIXIG.js": "abe8c5b7795a1f1e5fdf3925d1474aa3bfa95705b7b86d428c4489ab4e3601ed",
+    "dist/assets/elk.bundled-Da37zJF8.js": "e43502224d34a54a47ce97aad40d17420d93faafd1f182bc22bf9d1624950214"
+  },
+  "note": "Browser raster capture. No promise of byte-identical images or vector export."
+}
