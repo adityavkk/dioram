@@ -1,5 +1,5 @@
-import { memo, useLayoutEffect, useRef, useState } from "react";
-import { BaseEdge, EdgeLabelRenderer, getBezierPath, Position, type EdgeProps } from "@xyflow/react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyflow/react";
 import { clamp, easeInOut, lerpPoint, type Point } from "../../../src/core/geom";
 import { flightProgress, type Flight } from "./packets";
 import { usePlaybackValue } from "./playback";
@@ -14,9 +14,6 @@ function along(points: Point[], fraction: number): Point {
 
 export const TraceEdge = memo(function TraceEdge(props: EdgeProps) {
   const [path, x, y] = getBezierPath(props);
-  const vertical = props.sourcePosition === Position.Top || props.sourcePosition === Position.Bottom;
-  // Keep default labels away from the moving packet lanes.
-  const labelTransform = vertical ? `translate(20px, -50%) translate(${x}px, ${y}px)` : `translate(-50%, -100%) translate(${x}px, ${y - 20}px)`;
   const wire = useRef<SVGPathElement>(null);
   const [geometry, setGeometry] = useState<{ path: string; points: Point[] } | null>(null);
   const flights = usePlaybackValue((v) => v.motion.flights?.[props.id] ?? NO_FLIGHTS, NO_FLIGHTS);
@@ -36,10 +33,26 @@ export const TraceEdge = memo(function TraceEdge(props: EdgeProps) {
     setGeometry({ path, points });
   }, [path]);
   const points = geometry?.path === path ? geometry.points : null;
+  const labelTransform = useMemo(() => {
+    if (!points) return `translate(-50%, -100%) translate(${x}px, ${y - 24}px)`;
+    const distance = (point: Point) => (point.x - x) ** 2 + (point.y - y) ** 2;
+    const nearest = points.reduce((best, point, i) => distance(point) < distance(points[best]!) ? i : best, 0);
+    const a = points[Math.max(0, nearest - 1)]!, b = points[Math.min(points.length - 1, nearest + 1)]!;
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    let nx = (b.y - a.y) / length, ny = -(b.x - a.x) / length;
+    if (Math.abs(nx) < 1e-6) nx = 0;
+    if (Math.abs(ny) < 1e-6) ny = 0;
+    if (ny > 0 || (ny === 0 && nx < 0)) { nx = -nx; ny = -ny; }
+    // Anchor the whole label outside the local tangent, not over the wire.
+    const ax = nx === 0 ? -50 : nx > 0 ? 0 : -100;
+    const ay = ny === 0 ? -50 : ny > 0 ? 0 : -100;
+    return `translate(${ax}%, ${ay}%) translate(${x + nx * 24}px, ${y + ny * 24}px)`;
+  }, [points, x, y]);
   return <>
     <BaseEdge id={props.id} path={path} markerEnd={props.markerEnd} style={{ stroke: active ? "var(--dio-accent)" : "var(--dio-edge)", strokeWidth: active ? 2.5 : 1.5 }} />
     <path ref={wire} d={path} fill="none" stroke="none" />
     {rich && active && <path className="active-wire" d={path} fill="none" stroke="var(--dio-accent)" strokeWidth="7" opacity="0.08" />}
+    <EdgeLabelRenderer><svg className="packet-layer" width="1" height="1" aria-hidden="true">
     {!reduced && points && flights.map((flight) => {
       const progress = flightProgress(flight, t);
       if (progress === null) return null;
@@ -65,6 +78,6 @@ export const TraceEdge = memo(function TraceEdge(props: EdgeProps) {
         </g>
       </g>;
     })}
-    {props.label && <EdgeLabelRenderer><span className={`edge-label nodrag nopan${active ? " edge-active" : ""}`} style={{ transform: labelTransform }}>{props.label}</span></EdgeLabelRenderer>}
+    </svg>{props.label && <span className={`edge-label nodrag nopan${active ? " edge-active" : ""}`} style={{ transform: labelTransform }}>{props.label}</span>}</EdgeLabelRenderer>
   </>;
 });

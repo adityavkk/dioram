@@ -1,3 +1,4 @@
+.packet-layer { position: absolute; left: 0; top: 0; overflow: visible; z-index: 1; pointer-events: none; }
 /* Richer motion stays a function of the scene clock. No CSS animation timers. */
 :root { --motion-request: #efc35a; --motion-ack: #42694b; --motion-reject: #a33f33; --motion-event: #416b87; }
 :root[data-theme="dark"] { --motion-ack: #81b88d; --motion-reject: #f2927c; --motion-event: #9cbdd8; }
