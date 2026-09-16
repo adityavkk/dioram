@@ -1,0 +1,364 @@
+{
+  "runtimeCommit": "9573cde02fad387fc76d753db8a815ed42b51ae4",
+  "scope": "Ad hoc browser probes of the throwaway prototype, not a regression suite.",
+  "checks": {
+    "seek": {
+      "endRepeatable": true,
+      "first": {
+        "packet": [
+          [
+            "api-payment",
+            "653.6422729492188",
+            "515.7644653320312"
+          ]
+        ],
+        "positions": [
+          [
+            "shop",
+            "translate(41px, 305px)"
+          ],
+          [
+            "api",
+            "translate(368px, 305px)"
+          ],
+          [
+            "orders",
+            "translate(695px, 305px)"
+          ],
+          [
+            "payment",
+            "translate(695px, 501px)"
+          ],
+          [
+            "queue",
+            "translate(695px, 40px)"
+          ]
+        ],
+        "state": {
+          "playing": false,
+          "progress": 0.45,
+          "state": {
+            "activeEdge": "api-payment",
+            "statuses": {
+              "api": "Received",
+              "orders": "Pending",
+              "payment": "Authorizing"
+            },
+            "verdict": "Fulfillment waits for authorization."
+          }
+        },
+        "viewport": "translate(162.6px, -10.8px) scale(0.8)"
+      },
+      "layoutUnchanged": true,
+      "repeatable": true,
+      "repeated": {
+        "packet": [
+          [
+            "api-payment",
+            "653.6422729492188",
+            "515.7644653320312"
+          ]
+        ],
+        "positions": [
+          [
+            "shop",
+            "translate(41px, 305px)"
+          ],
+          [
+            "api",
+            "translate(368px, 305px)"
+          ],
+          [
+            "orders",
+            "translate(695px, 305px)"
+          ],
+          [
+            "payment",
+            "translate(695px, 501px)"
+          ],
+          [
+            "queue",
+            "translate(695px, 40px)"
+          ]
+        ],
+        "state": {
+          "playing": false,
+          "progress": 0.45,
+          "state": {
+            "activeEdge": "api-payment",
+            "statuses": {
+              "api": "Received",
+              "orders": "Pending",
+              "payment": "Authorizing"
+            },
+            "verdict": "Fulfillment waits for authorization."
+          }
+        },
+        "viewport": "translate(162.6px, -10.8px) scale(0.8)"
+      }
+    },
+    "controlled": {
+      "initial": [
+        {
+          "id": "shop",
+          "position": {
+            "x": 40,
+            "y": 270
+          }
+        },
+        {
+          "id": "api",
+          "position": {
+            "x": 370,
+            "y": 270
+          }
+        },
+        {
+          "id": "orders",
+          "position": {
+            "x": 700,
+            "y": 270
+          }
+        },
+        {
+          "id": "payment",
+          "position": {
+            "x": 700,
+            "y": 480
+          }
+        },
+        {
+          "id": "queue",
+          "position": {
+            "x": 700,
+            "y": 25
+          }
+        }
+      ],
+      "afterPointerDrag": [
+        {
+          "id": "shop",
+          "position": {
+            "x": 40,
+            "y": 270
+          }
+        },
+        {
+          "id": "api",
+          "position": {
+            "x": 667.5,
+            "y": 81.25000000000004
+          }
+        },
+        {
+          "id": "orders",
+          "position": {
+            "x": 700,
+            "y": 270
+          }
+        },
+        {
+          "id": "payment",
+          "position": {
+            "x": 700,
+            "y": 480
+          }
+        },
+        {
+          "id": "queue",
+          "position": {
+            "x": 700,
+            "y": 25
+          }
+        }
+      ],
+      "afterKeyboardMove": [
+        {
+          "id": "shop",
+          "position": {
+            "x": 40,
+            "y": 270
+          }
+        },
+        {
+          "id": "api",
+          "position": {
+            "x": 662.5,
+            "y": 81.25000000000004
+          }
+        },
+        {
+          "id": "orders",
+          "position": {
+            "x": 700,
+            "y": 270
+          }
+        },
+        {
+          "id": "payment",
+          "position": {
+            "x": 700,
+            "y": 480
+          }
+        },
+        {
+          "id": "queue",
+          "position": {
+            "x": 700,
+            "y": 25
+          }
+        }
+      ],
+      "afterRewind": [
+        {
+          "id": "shop",
+          "position": {
+            "x": 40,
+            "y": 270
+          }
+        },
+        {
+          "id": "api",
+          "position": {
+            "x": 662.5,
+            "y": 81.25000000000004
+          }
+        },
+        {
+          "id": "orders",
+          "position": {
+            "x": 700,
+            "y": 270
+          }
+        },
+        {
+          "id": "payment",
+          "position": {
+            "x": 700,
+            "y": 480
+          }
+        },
+        {
+          "id": "queue",
+          "position": {
+            "x": 700,
+            "y": 25
+          }
+        }
+      ],
+      "pointerDragUpdatesCaller": true,
+      "keyboardMoveUpdatesCaller": true,
+      "rewindPreservedManualPositions": true,
+      "rewindPreservedViewport": true,
+      "rewoundProgress": 0,
+      "elkResources": []
+    },
+    "authoring": {
+      "sourceHotReloaded": true,
+      "sourceRestored": true,
+      "layout": {
+        "direction": "ELK \u00b7 down \u00b7 measured nodes",
+        "handlePositions": [
+          "react-flow__handle react-flow__handle-top nodrag nopan target connectable connectablestart connectableend connectionindicator",
+          "react-flow__handle react-flow__handle-bottom nodrag nopan source connectable connectablestart connectableend connectionindicator"
+        ],
+        "topHandles": 4
+      }
+    },
+    "mobile": {
+      "focusedNodeFullyWithinCanvas": true,
+      "nodeTitleFontSize": "18px",
+      "pageOverflow": false,
+      "paused": true,
+      "reducedMotion": true,
+      "viewport": {
+        "height": 844,
+        "width": 390
+      },
+      "zoom": "translate(-625px, 67.5px) scale(1)"
+    },
+    "static": {
+      "nodes": 5,
+      "scene": {
+        "playing": false,
+        "progress": 0,
+        "state": null
+      },
+      "transport": false,
+      "verdict": "ConclusionStatic topology. No scene or clock is mounted."
+    },
+    "playback": {
+      "clockAdvanced": true,
+      "paused": true,
+      "progress": 0.264,
+      "progressStopped": true
+    }
+  },
+  "accessibility": {
+    "desktop": {
+      "axeVersion": "4.12.1",
+      "counts": {
+        "inapplicable": 46,
+        "incomplete": 2,
+        "passes": 43,
+        "violations": 0
+      },
+      "incompleteRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    "mobile": {
+      "axeVersion": "4.12.1",
+      "counts": {
+        "inapplicable": 48,
+        "incomplete": 2,
+        "passes": 41,
+        "violations": 0
+      },
+      "incompleteRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    "dark": {
+      "axeVersion": "4.12.1",
+      "counts": {
+        "inapplicable": 48,
+        "incomplete": 2,
+        "passes": 41,
+        "violations": 0
+      },
+      "incompleteRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    }
+  },
+  "build": {
+    "prototypeEntryViteKB": 438.71,
+    "prototypeEntryGzipViteKB": 139.65,
+    "elkChunkViteKB": 1441.37,
+    "elkChunkGzipViteKB": 438.36,
+    "cssViteKB": 30.63,
+    "cssGzipViteKB": 6.35,
+    "fontFilesBytes": 334228,
+    "unchangedSvgViteKB": 26.83,
+    "unchangedSvgGzipViteKB": 8.29
+  },
+  "verifiedCommands": [
+    "bun run check",
+    "bun run poc:check",
+    "bun run poc:build",
+    "bun run build:lib",
+    "bun run poc:capture --scenario declined --at 0.45 --out <temporary-output>"
+  ],
+  "residualRisks": [
+    "No 25/100-node performance profile",
+    "No briefs host or no-JavaScript/print fallback",
+    "No physical touch-device test",
+    "No exhaustive React Flow compatibility test",
+    "Canvas contrast and upstream control ARIA remain partially unverified",
+    "Original runner API issues unchanged"
+  ]
+}

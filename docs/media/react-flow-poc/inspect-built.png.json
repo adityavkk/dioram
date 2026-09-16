@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "9573cde02fad387fc76d753db8a815ed42b51ae4",
+  "dirty": false,
+  "scenario": "approved",
+  "progress": 0.45,
+  "variant": "inspect",
+  "viewport": {
+    "width": 1440,
+    "height": 1185
+  },
+  "theme": "light",
+  "everydaySansLoaded": true,
+  "frame": {
+    "progress": 0.45,
+    "playing": false,
+    "state": {
+      "activeEdge": "api-payment",
+      "statuses": {
+        "api": "Received",
+        "orders": "Pending",
+        "payment": "Authorizing"
+      },
+      "verdict": "Fulfillment waits for authorization."
+    }
+  },
+  "assets": {
+    "dist/index.html": "7381cef23f1fb7d7e23f8ad5929c14afe728aafd712ff7e0cd620a1f92a86990",
+    "dist/fonts/EverydaySans-Medium.ttf": "fbc2bda5615226ce490f6a26c917aec53da36e5d0f6f919a80d2ddbe11b018fb",
+    "dist/fonts/EverydaySans-Bold.ttf": "446032090158275d8699ae0f9386183fabb5b92961ce0a6184d2257476aaeb28",
+    "dist/fonts/EverydaySans-Regular.ttf": "72de13a9a284d8e6a2d41c2ac34ee431a19a01990736d2d6c7c1171fb1616638",
+    "dist/assets/index-PDbfwviz.js": "aa616e1c1c8330135cee41ccb8be87accd4b084f6fe64209f48610c90493fa0a",
+    "dist/assets/index-BKqrYOvV.css": "5e97773f116b60109e580f1d3e5eb160a19cef8b69c885f891366f9ea18635e7",
+    "dist/assets/elk.bundled-C5hs3zAV.js": "0fcfdd95507f2df3c33322fcdd813d4b8d50d0264620a1471874f4fb62410bd7"
+  },
+  "note": "Browser raster capture. No promise of byte-identical images or vector export."
+}

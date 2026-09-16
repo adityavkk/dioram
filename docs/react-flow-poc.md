@@ -76,7 +76,7 @@ The playback adapter deliberately retains checkout-specific types. The scene sti
 
 ## Preliminary finding
 
-The composition is useful enough to continue evaluating. The authored graph is 24 lines, plus a 22-line custom node and a separate behavior module. The graph contains no React mounting, font/CSS wiring, layout measurement, or animation loop. Those concerns live in the shared prototype harness, not in each figure.
+The composition is useful enough to continue evaluating. The authored graph is 24 lines, plus a 19-line custom node and a separate behavior module. The graph contains no React mounting, font/CSS wiring, layout measurement, or animation loop. Those concerns live in the shared prototype harness, not in each figure.
 
 Native extension worked for a custom data shape and component, native handles, a `Panel` child, click callbacks, controlled graph state, pointer dragging, and keyboard movement. This does not prove compatibility with every React Flow feature.
 
@@ -84,6 +84,20 @@ Two integration failures were caught during the experiment:
 
 - A thicker declined-status border changed card height, causing layout and viewport movement during seeking. The badge now keeps fixed geometry. Repeated seeks preserve node/packet positions and viewport.
 - Browser element screenshots left off-screen figure regions blank. Capture now increases viewport height to contain the figure before taking the image.
+
+## Verification and retained evidence
+
+Runtime commit: `9573cde`. All three production captures record that clean source revision and their built-asset hashes. The development mobile screenshots include the prototype switcher.
+
+- [Inspect, at 45%](media/react-flow-poc/inspect-built.png), [declined walkthrough](media/react-flow-poc/story-built.png), [source workbench](media/react-flow-poc/workbench-built.png).
+- [Mobile light](media/react-flow-poc/mobile-light-full.png), [mobile dark](media/react-flow-poc/mobile-dark-full.png).
+- [Probe results and build measurements](media/react-flow-poc/verification.json). Full Axe responses and capture sidecars live beside the images.
+
+Verified: source hot reload, custom-node expansion, native callback delivery, both payment outcomes, repeated packet seeks, real-time play/pause, controlled pointer/keyboard movement, preserved layout/viewport on rewind, and static rendering without a scene. The caller-controlled page requested no ELK resource. The 390 px view had no page overflow and could focus a full card at 100%; wheel input over the graph still scrolled the page.
+
+Axe 4.12.1 reported zero violations in light desktop, light mobile, and dark mobile samples. Two categories remained incomplete: canvas text contrast and an upstream controls ARIA attribute. These samples are not an accessibility certification.
+
+Vite reports **139.65 kB gzip** for the complete prototype application's initial JavaScript, plus **438.36 kB gzip** for lazy ELK. CSS adds **6.35 kB gzip**. Three local TTF files total **334,228 uncompressed bytes**. The unchanged SVG library built from this worktree is **8.29 kB gzip**. These are different outputs, not an isolated renderer benchmark or a comparison with the dirty main checkout.
 
 ## Limits before production
 
