@@ -1,20 +1,26 @@
 # Dioram with React Flow
 
-Status: proposal, not implemented. Evaluated 16 September 2026.
+Status: proposal, not implemented. Evaluated 16 September 2026. Revised after authoring-workflow clarification.
 
 ## Recommendation
 
-Add an optional `dioram/react-flow` entry point containing composable visual primitives and a small bridge to Dioram playback. Keep authors on native React Flow `Node`, `Edge`, `NodeProps`, `EdgeProps`, `Handle`, and `<ReactFlow>` APIs. A static interactive diagram should not need a scene, a timeline, or a Dioram graph definition.
+Make Dioram the normal authoring path for polished interactive diagrams, with React Flow underneath. Dioram should own the repeated setup: component composition, styling, layout recipes, interaction defaults, animation helpers, compilation, live preview, and rendering. Authors should not assemble a React application for every figure.
+
+Keep an optional `dioram/react-flow` runtime entry point, backed by a separate tooling package. The high-level helpers produce native React Flow nodes and edges; custom components, callbacks, and native props remain available. A static interactive diagram should not need a scene or timeline.
+
+The earlier proposal stopped too early at primitives. The revised boundary is a complete authoring workflow with replaceable parts, not a restricted diagram language. React Flow remains accessible without rebuilding the surrounding tooling.
 
 Keep LikeC4 as the architecture default. Use Dioram with React Flow when the reader needs a custom node UI, a parameter-dependent outcome, or interactions outside LikeC4's model. Keep Dioram's current SVG renderer for small, precisely composed behavioral figures.
 
 Do not translate existing SVG primitives into React Flow, replace LikeC4, or create a renderer-independent graph language. Existing Dioram scenes contain drawing instructions, not enough graph semantics to support a reliable automatic conversion.
 
-The cost is a React runtime, another renderer to test, and explicit decisions about layout and document embedding. React Flow is not an automatic layout engine or a portable SVG exporter.
+The cost is a React runtime, a supported authoring toolchain, and another renderer to test. Defaults reduce authoring work but increase Dioram's compatibility and maintenance responsibilities. React Flow is not an automatic layout engine or a portable SVG exporter.
 
 ## 1. What the reader should be able to do
 
-Consider a checkout diagram with an API, a queue, a database, and an external payment service. The author writes ordinary React Flow nodes and edges, uses Dioram cards and connection styling, and supplies positions or requests an initial ELK layout. The reader can pan, zoom, inspect a service, and expand a region.
+Consider a checkout diagram with an API, a queue, a database, and an external payment service. The author starts from a Dioram recipe, composes built-in or custom components, and runs one preview command. Dioram supplies the canvas, styles, font setup, initial layout, inspection behavior, and build configuration. The author edits the diagram rather than the scaffolding. The reader can pan, zoom, inspect a service, and expand a region.
+
+When a stock card is insufficient, the author replaces that node with a custom React component in the same diagram. They keep the preview, theme, playback, layout, and publishing workflow. There should be no separate “advanced project” to migrate into.
 
 If the explanation needs a failure scenario, the author adds Dioram steps and a parameter. Changing the parameter changes the simulated outcome and verdict. Scrubbing backwards restores the same packet positions and state. Moving a card does not change whether payment succeeded.
 
@@ -23,7 +29,7 @@ These uses should not share a compulsory API:
 | Need | Recommended tool | Reason |
 | --- | --- | --- |
 | Architecture model, scoped views, navigation, service sequence | Native LikeC4 | Preserve architecture semantics and its existing viewer. |
-| Freeform node-and-edge diagram with custom interaction | React Flow plus optional Dioram primitives | Ordinary React components, handles, viewport controls, custom edges. |
+| Freeform node-and-edge diagram with custom interaction | Dioram authoring workflow over React Flow | Composed helpers and polished defaults, with native React components and graph APIs available. |
 | Small behavioral illustration with exact composition | Existing Dioram SVG | Cheap rendering, deliberate geometry, current scene engine. |
 | Static topology needing an editable vector asset | D2 or LikeC4 export | Do not introduce a browser runtime just to draw boxes. |
 | Protocol notation such as `alt`, `loop`, or activation | Mermaid | React Flow does not supply protocol semantics. |
@@ -88,13 +94,13 @@ The repository has no automated test suite or `test` script. Typecheck and libra
 
 The inspected `@likec4/diagram` package, version `1.59.3`, depends on `@xyflow/react` and `@xyflow/system`. Its README shows using React Flow `Panel` and `ViewportPortal` inside `LikeC4Diagram`, and composing custom nodes from LikeC4 primitives. [1]
 
-That validates the combination, but not the claim that React Flow alone creates LikeC4-quality diagrams. LikeC4 adds a model, view selection, layout, navigation, details, and sequence behavior. Its separate layout package includes Graphviz dependencies. Do not rebuild those features in Dioram. [2]
+That validates the combination, but not the claim that React Flow alone creates LikeC4-quality diagrams. LikeC4 adds a model, view selection, layout, navigation, details, and sequence behavior. Its separate layout package includes Graphviz dependencies. Reuse that architecture-model workflow instead of rebuilding it in Dioram. Freeform layout and inspection helpers do not require copying LikeC4's model. [2]
 
 For a graph that still fits LikeC4, try its existing custom node and overlay facilities before introducing a second authored representation.
 
 ### React Flow UI is the closest precedent
 
-React Flow UI provides source-owned components such as `BaseNode`, a header/body/footer composition, labeled handles, and animated SVG edges. Authors still register native `nodeTypes` and `edgeTypes`. This is the right API level for Dioram. [3]
+React Flow UI provides source-owned components such as `BaseNode`, a header/body/footer composition, labeled handles, and animated SVG edges. Authors still register native `nodeTypes` and `edgeTypes`. This is the right component level for Dioram, but Dioram should also package the repeated preview, build, and layout setup. [3]
 
 Its current setup expects shadcn and Tailwind; its upgrade notice targets React 19 and Tailwind 4. Dioram should borrow the composition pattern rather than make every consumer adopt that styling stack. Use existing `--dio-*` tokens and ordinary scoped CSS. Reuse upstream React Flow components directly where they already do the job.
 
@@ -102,7 +108,7 @@ Its current setup expects shadcn and Tailwind; its upgrade notice targets React 
 
 Official docs explicitly say React Flow has no built-in layout solution. They compare Dagre, D3, and ELK. The multiple-handle ELK example demonstrates dimensions, port sides, fixed port order, and mapping native handles to layout ports. [4]
 
-This supports an optional ELK integration, not an “auto-layout” boolean on a wrapper that conceals all the constraints. Node positioning and obstacle-avoiding edge routing are separate problems. Calling `getSmoothStepPath` does not make an edge avoid unrelated cards.
+This supports an ELK-backed layout recipe that does the ordinary setup and exposes its options and limits. A one-word layout choice should select a documented recipe, not imply support for every routing or grouping constraint. Node positioning and obstacle-avoiding edge routing are separate problems. Calling `getSmoothStepPath` does not make an edge avoid unrelated cards.
 
 ### REAFLOW and Rete mark the boundaries
 
@@ -118,62 +124,90 @@ Remotion's frame-driven React model provides a useful precedent: position is a f
 
 ## 4. Proposed API surface
 
-### Native React Flow first
+### Three levels of composition
 
-Start with these exports. Names below are proposed, not existing APIs.
+Names and commands below are proposed, not existing APIs.
 
-| Piece | Dioram responsibility | Keep native |
+| Level | Author writes | Dioram supplies |
 | --- | --- | --- |
-| `NodeCard`, `NodeHeader`, `NodeBody` | Typography, spacing, semantic kind/state styling | React children, `NodeProps`, node sizing, event handlers |
-| `StatusBadge` | Consistent, textual lifecycle status | Caller-defined status meaning |
-| `TraceEdge` | Wire styling, label treatment, optional controlled packet | `EdgeProps`, `BaseEdge`, path utilities, markers |
-| Playback hooks and `SceneTransport` | Select a frame/state, play, pause, seek, parameters, verdict | Caller-owned React components and graph arrays |
-| Optional ELK helper | Convert positions, dimensions and handles to/from ELK | Native nodes/edges and native ELK options |
+| Recipe | Services, stores, connections, narrative, a few options | Registries, layout, theme, controls, inspection, preview/build setup |
+| Composition | Custom cards, ports, edge labels, panels, actions | Reusable components, shared styling, lifecycle, animation hooks |
+| Native extension | Any React Flow component, node/edge type, callback, or controlled graph | The same toolchain and optional surrounding components |
 
-Do not wrap `Handle`, `Controls`, `MiniMap`, `Panel`, `ViewportPortal`, selection, drag handlers, or React Flow's state helpers merely to rename them. Do not initially ship a custom service/database/queue type for every architectural noun. A few examples can compose those from the same card.
+All three levels can coexist in one diagram. Helpers return native `Node` and `Edge` values rather than a second graph schema. A diagram module is trusted TypeScript/TSX plus authoring defaults; it is not a portable JSON intermediate representation.
 
-A static interactive graph should look like this. This is an API sketch, not runnable repository code.
+### Make the common case short
 
 ```tsx
 import {
-  ReactFlow, Handle, Position, Controls,
-  type Node, type NodeProps,
-} from '@xyflow/react';
-import { NodeCard, NodeHeader, NodeBody, TraceEdge } from 'dioram/react-flow';
+  defineDiagram, service, database, external, connect, layered,
+} from 'dioram/react-flow';
 
-type Service = Node<{
-  title: string;
-  detail: string;
-  kind: 'compute' | 'state' | 'external';
-}, 'service'>;
-
-function ServiceNode({ data }: NodeProps<Service>) {
-  return (
-    <NodeCard kind={data.kind}>
-      <Handle type="target" position={Position.Left} id="in" />
-      <NodeHeader>{data.title}</NodeHeader>
-      <NodeBody>{data.detail}</NodeBody>
-      <Handle type="source" position={Position.Right} id="out" />
-    </NodeCard>
-  );
-}
-
-const nodeTypes = { service: ServiceNode };
-const edgeTypes = { trace: TraceEdge };
-
-// nodes and edges are ordinary native React Flow objects.
-<ReactFlow
-  nodes={nodes} edges={edges}
-  nodeTypes={nodeTypes} edgeTypes={edgeTypes}
-  nodesDraggable={false} nodesConnectable={false}
-  edgesReconnectable={false} deleteKeyCode={null}
-  zoomOnScroll={false} preventScrolling={false} fitView
->
-  <Controls showInteractive={false} />
-</ReactFlow>;
+export default defineDiagram({
+  title: 'Checkout',
+  description: 'The API stores the order and requests payment.',
+  nodes: [
+    service('api', { title: 'Orders API' }),
+    database('orders', { title: 'Orders' }),
+    external('payment', { title: 'Payment provider' }),
+  ],
+  edges: [
+    connect('api', 'orders', { label: 'stores' }),
+    connect('api', 'payment', { label: 'charges' }),
+  ],
+  layout: layered({ direction: 'RIGHT' }),
+  inspect: true,
+});
 ```
 
-No Dioram scene is required. An author can replace any node or edge with their own component and keep the rest of the figure.
+This should be enough to get a styled, readable, navigable preview. Recipes install consistent card types, default ports, edge styling, and the chosen palette. A helper can assign a provisional native `position` for initial layout; it does not pretend the graph is already laid out. A native graph with authored positions uses `layout: false`.
+
+`connect` uses the helpers' default ports only when unambiguous. Multiple-port connections use native `sourceHandle` and `targetHandle`; ambiguous or missing endpoints produce diagnostics rather than guesses.
+
+Start with a small useful set:
+
+| Piece | Responsibility | Extension point |
+| --- | --- | --- |
+| `service`, `database`, `external`, `connect` | Native objects with consistent defaults | Ordinary node/edge props, custom `data`, explicit handles |
+| `NodeCard`, `NodeHeader`, `NodeBody`, `StatusBadge` | Composable card structure and typography | React children, CSS/classes, arbitrary custom UI |
+| `Diagram` | Canvas setup, theme, controls, inspection, lifecycle | Native React Flow props, children, registries, instance access |
+| `TraceEdge`, packet and emphasis helpers | Consistent connections and optional motion | Native `EdgeProps`, custom paths, explicit progress |
+| Playback hooks and transport | Deterministic steps, parameters, verdict | Caller-defined state and React components |
+| Layout recipes | Initial arrangement, measurement, error handling | Native ELK options, supplied positions or caller layout function |
+
+Avoid a large catalog of one-off infrastructure nouns. Compose queue, cache, decision, boundary, and annotation examples from shared parts; promote repeated patterns when they save authoring work. Do not wrap native components merely to rename them.
+
+### Preserve React Flow's expressiveness
+
+The shell must make the native path explicit. For example:
+
+```tsx
+import { Panel } from '@xyflow/react';
+import { Diagram } from 'dioram/react-flow';
+import checkout from './checkout.diagram';
+import { RichServiceNode } from './rich-service-node';
+
+<Diagram
+  diagram={checkout}
+  nodeTypes={{ 'dioram.service': RichServiceNode }}
+  onNodeClick={handleNodeClick}
+>
+  <Panel position="top-right"><ScenarioNotes /></Panel>
+</Diagram>;
+```
+
+`RichServiceNode` accepts native `NodeProps` and can use arbitrary React components and native handles. `Panel` renders inside the actual React Flow context. These are API sketches, with custom application components omitted.
+
+The extensibility contract is testable:
+
+- Preserve native generic node/edge types. Do not narrow all custom `data` to the built-in card shape.
+- Expose native React Flow props and the actual instance through `onInit`. Do not maintain a hand-picked subset of props.
+- Resolve visual defaults in this order: house defaults, recipe, instance props. Explicit registry entries override matching built-ins.
+- Document callback composition; invoke caller callbacks once. Library inspection/selection handlers must not silently replace them or cancel their intended behavior.
+- Support a fully controlled native graph. When the caller owns nodes/edges and change handlers, Dioram must not maintain a competing graph copy or apply layout behind their back.
+- Allow `<ReactFlow>` itself in a custom figure component using the same development/build tools. A future native capability must not require a Dioram release before authors can use it.
+
+Do not claim universal automatic styling, layout, or export for arbitrary custom components. React Flow expressiveness means those components can participate; authors may need to supply their dimensions, accessibility semantics, and static fallback.
 
 ### Add playback only when the explanation needs it
 
@@ -214,15 +248,19 @@ Construct the initial paused frame before committing the interactive figure. A f
 | Selection, viewport and inspection panel | Native React Flow/application | Do not rewind when the narrative rewinds. |
 | Packet progress | Dioram clock | Seekable; no second independent animation clock. |
 
+In a recipe, `Diagram` can manage native graph and view state for the author. In controlled mode, the caller takes over that ownership. These are alternative modes, not two stores kept synchronized by effects.
+
 If a parameter changes topology, such as the replica count, derive that topology on the parameter revision. Keep IDs stable for unchanged entities, reconcile removed nodes and their edges, and invalidate layout once. Ordinary dragging must not change the simulated outcome. Edits that do change meaning need an explicit program update/reset policy.
 
 Keep scene states immutable. Never pass stored state objects to mutable helpers. Document this for renderers and listeners as well as `enter`; development freezing can detect violations without making every production frame pay for deep copying.
 
 ### Layout remains optional and inspectable
 
-Support supplied positions first. It is useful to preserve a careful composition, and static interactive diagrams should not import a layout engine.
+Ship a layered layout recipe in the first complete authoring workflow; do not make every author copy an ELK setup. Keep supplied positions and custom layout functions supported. `layout: false` must avoid loading a layout engine.
 
-Add an explicit ELK helper after the first end-to-end example proves useful. Its hard parts are contracts, not a new algorithm:
+Selecting a layout recipe explicitly authorizes it to arrange the supplied graph. Do not infer whether a coordinate was intentional from whether it happens to equal zero. Manual positions and automatic replacement need a clear policy, not silent mixing.
+
+The recipe's hard parts are contracts, not a new algorithm:
 
 1. Measure after fonts are ready, or accept caller-supplied sizes. Use initialization/measurement signals, not arbitrary timeouts.
 2. Map handles to globally unique port IDs; many nodes legitimately reuse a local handle named `out`.
@@ -231,9 +269,11 @@ Add an explicit ELK helper after the first end-to-end example proves useful. Its
 5. Preserve supplied positions unless the caller explicitly requests replacement. Do not promise general pinned-node constraints in the first helper.
 6. Do not imply routing guarantees when returning only node positions. If using ELK edge sections, render those sections explicitly and invalidate them when nodes move.
 
-For the first release, support flat layered layouts and known-size nodes. Nested boundaries, cross-boundary routing, and manual layout preservation need separate acceptance fixtures, not a claim based on one attractive screenshot.
+For the first release, support flat layered layouts, standard cards, and custom nodes with measured or supplied sizes. Basic font-aware measurement belongs in the first authoring path. Nested boundaries, cross-boundary routing, and mixed manual/automatic positioning need separate acceptance fixtures, not a claim based on one attractive screenshot.
 
 ### Animation must survive seeking
+
+Offer composed interactions such as inspect-on-select, a detail panel, focus/highlight, and explicit expand/collapse. Offer a packet-on-edge primitive and an emphasis primitive that share Dioram's clock. A common request animation should not require authors to calculate Bezier points or manage animation cleanup. Keep arbitrary React event handlers and animation components possible.
 
 A `TraceEdge` should derive the path once and use that same path for the line, label, and packet. The current separation between wire and packet geometry is a source of authoring work and possible drift.
 
@@ -277,45 +317,75 @@ Dioram currently has no public static-frame exporter. `scripts/record.sh` is use
 
 React Flow is MIT-licensed. Keep its attribution visible by default and use free examples; do not depend on Pro examples for a required feature. Its current documentation asks for a subscription when removing attribution. This is separate from the earlier Tala licensing problem. [14]
 
-## 7. Delivery plan and decision gates
+## 7. Toolchain and prototyping
 
-**Slice 1: validate the primitives without changing the scene engine.** Build one freeform checkout diagram with native React Flow objects, custom card contents, handles, inspection, and a supplied layout. Render it through the document host with a static fallback. Keep all experiment code isolated until approved.
+Dioram should own the commands and defaults, reusing Vite and established React tooling rather than writing a bundler. The repository already uses Vite for its demo and library build; extend that implementation. Keep build/browser dependencies out of the lightweight SVG runtime.
 
-Gate: a custom node can use any ordinary React component or React Flow callback without going through a Dioram wrapper. At 390 px the reader can reach readable text without zooming the whole page. Wheel scrolling does not trap the reader. Existing SVG imports do not load React or React Flow.
+Proposed workflow:
 
-**Slice 2: add the playback bridge.** Extract the renderer-neutral type, implement cached selector subscriptions and controlled transport, then port the quorum view while sharing its behavior functions. Fix the empty/invalid timeline contract, input validation, stale parameter controls, and terminal-step behavior with tests.
+```sh
+dioram init checkout --recipe architecture
+dioram dev checkout.diagram.tsx
+dioram build checkout.diagram.tsx --out build/checkout
+dioram capture checkout.diagram.tsx --scenario declined --at end --format png
+```
 
-Gate: all 25 quorum outcomes match the SVG model. Five fixed sample times produce the same model state, verdict, and normalized packet progress in both targets. Repeating a seek reproduces each renderer's own packet coordinates; different layouts need not share pixel coordinates. StrictMode, remounting, multiple figure instances, and document navigation leave no running clocks or listeners. Existing SVG scenes still typecheck and render.
+These commands do not exist yet. Their contracts should be:
 
-**Slice 3: add measured layout where it saves authoring work.** Integrate ELK through an optional import, using native nodes/edges and explicit options. First cover flat layouts, then add nested groups and routing only with fixtures.
+| Operation | What the author avoids | Required behavior |
+| --- | --- | --- |
+| `init` | Hand-written package/Vite/React/CSS setup | Create a small editable example with compatible pinned dependencies; never overwrite files silently. |
+| `dev` | Writing a demo app and preview controls | Hot reload, theme/viewport checks, scenario selection, playback, layout diagnostics, expandable canvas. |
+| `build` | Copying assets and wiring a renderer | A deployable HTML/assets directory or an application import; preserve executable custom components. |
+| `capture` | Browser/screenshot scripts per diagram | Select a named scenario and time; wait for fonts, layout and renderer readiness; emit an image plus capture metadata. |
 
-Gate: a slow old layout cannot overwrite a newer graph. A node's local `out` handle never collides with another node's `out`. Rewinding a scene does not move cards or reset the viewport.
+Preview is a figure workbench, not a new full-document or review system. Retained documents still belong to briefs; reuse its host for document integration. The same figure module must run in the workbench, an ordinary React application, and a briefs document without three separate authoring APIs.
 
-**Slice 4: prove document and export behavior.** Check both themes, reduced motion, keyboard navigation, print/no-JavaScript fallback, and capture of one named scenario. Add package-consumer smoke tests and release documentation.
+The compiler handles modules, JSX, types, asset resolution, and bundling. It does not compile a new diagram language. Accept an arbitrary React figure component as well as a `defineDiagram` recipe module. Do not require arbitrary JSX, callbacks, or React node data to serialize to JSON.
 
-Gate: measure the shipped JavaScript for SVG-only and React Flow consumers separately. Profile 25-node and 100-node fixtures with one and ten moving packets. Report frame timing and React commits on a named machine; there is no performance superiority claim before measurement.
+Hot reload should preserve viewport and valid manual positions by stable IDs when presentation changes. Program/topology changes need explicit invalidation and a visible reset where state cannot be preserved. Show compilation errors with source locations. If displaying the last working render, label it stale rather than passing it off as the new output.
 
-Ship each slice only when its example is less work to author than plain React Flow plus local components. If Dioram adds mostly wrappers and configuration, stop at the visual primitives and cookbook.
+Make quality checks useful rather than ceremonial: missing/duplicate IDs, dangling edges, missing handles, measured label overflow, missing fonts, and unsupported capture behavior. Report crossings and overlaps as layout diagnostics, not semantic proof that a diagram is wrong. Custom components can declare readiness for asynchronous content; capture must time out with an error instead of silently recording an incomplete figure.
 
-## 8. Alternatives and open decisions
+Captures record the source/build identity, scenario, time, viewport, theme, and font/asset versions where available. Network-dependent content is not reproducible by default. Plain HTML directory output is the first packaging target; do not promise a single-file, offline, vector, or byte-identical export without tests for that output.
 
-**Plain React Flow plus app-local components** is the strongest alternative. It has the least library design work. Prefer it if only one document needs this; promote repeated visual and playback behavior into Dioram after the examples establish reuse.
+Diagram modules execute trusted local code. Bind previews to loopback by default, do not run unknown remote modules automatically, and do not expose a development server publicly as part of a build.
 
-**Customize LikeC4** when the diagram is still a view of an architecture model. That preserves one source of truth and avoids duplicate modeling. Use Dioram/React Flow for behavior or UI that does not fit that contract.
+## 8. Delivery plan and decision gates
 
-**Rewrite Dioram around React Flow** is not recommended. It sacrifices the small SVG path, does not automatically migrate the existing render functions, and creates unnecessary maintenance for simple figures.
+**Slice 1: prove the complete authoring path.** Compose one checkout diagram with helpers, a custom card, inspection, and a layered layout recipe. Use the shared preview/build harness and integrate the same module with the existing document host. Reuse Vite; keep experimental work isolated from unrelated changes.
 
-**A universal graph schema with many output backends** is also not recommended. It would hide the native API, reduce custom components to the schema's limits, and require us to solve serialization, layout parity, and round-trip editing before the first useful diagram.
+Gate: start from a recipe without authoring React mounting code, CSS wiring, controls, or Vite configuration. Replace one stock node with arbitrary React content and native handles without leaving that workflow. Native props, callbacks, children, custom edges, and controlled graphs still work. At 390 px, readable content remains reachable and page scrolling is not trapped. Existing SVG imports load no React or React Flow.
 
-Recommended defaults for unresolved choices:
+**Slice 2: compose interactive narrative.** Extract the renderer-neutral scene type, implement cached selector subscriptions and controlled transport, then port the quorum view while sharing its behavior functions. Add packet/emphasis helpers. Fix invalid timeline/input contracts, stale parameter controls, and terminal-step behavior with tests.
 
-- Author in TSX using native React Flow objects; do not start with JSON generation or a new CLI.
-- Present and inspect by default; drag-to-arrange can be enabled without promising saved edits.
-- Treat layout/export as explicit tools, not implicit effects of every render.
-- Keep `dioram/react-flow` optional through separate build entries and optional peer dependencies. If release tooling cannot demonstrate isolation, use a companion package rather than forcing React into the root.
-- Defer a workflow executor, visual editor, collaboration, undo history, cloud-icon catalog, and automatic LikeC4 import/export.
+Gate: all 25 quorum outcomes match the SVG model. Five fixed sample times produce the same model state, verdict, and normalized packet progress in both targets. Repeating a seek reproduces each renderer's own packet coordinates. Authors write no manual packet geometry or RAF cleanup for the common case. StrictMode, remounting, multiple figures, and document navigation leave no running clocks or listeners. Existing SVG scenes still typecheck and render.
 
-The next approval should be for the isolated checkout example and primitives, not a rewrite or a general diagram platform.
+**Slice 3: handle complex layouts and custom components.** Cover nested groups, measurement changes, handle identity, custom layout functions, and manual layout preservation. Add explicit routing support only with fixtures that exercise it.
+
+Gate: stale layout results cannot overwrite a newer graph. Local handle names never collide across nodes. Rewinding a narrative does not move cards or reset the viewport. A custom component needing a native React Flow hook, portal, or edge renderer works without changes to Dioram.
+
+**Slice 4: make publication repeatable.** Complete the scaffold/CLI commands and named-scenario capture, then check themes, reduced motion, keyboard access, print/no-JavaScript fallbacks, package consumers, and production output. The development harness from slice 1 must evolve into these commands rather than be discarded.
+
+Gate: one source module previews, builds, embeds, and captures without copied setup. Errors are visible and failed captures are not published. SVG-only consumers load no React/React Flow/tooling dependencies. Measure shipped JavaScript and profile 25-node and 100-node fixtures with one and ten moving packets on a named machine.
+
+Judge success by authoring tasks as well as renderer parity. Compare a stock diagram, a custom interactive node, and a scrubbed scenario with their plain React Flow equivalents. Most edits should concern the explanation, not setup. The native path must remain usable when a helper is insufficient.
+
+## 9. Alternatives and non-goals
+
+**Plain React Flow plus app-local components** remains a useful baseline, but does not meet the clarified goal of avoiding repeated compilation, styling, preview, and rendering setup. Repeated setup belongs in Dioram rather than a cookbook the author must reassemble each time.
+
+**Customize LikeC4** when a diagram remains a view of an architecture model. Preserve one source of truth and its existing navigation. Dioram/React Flow serves behavior and UI beyond that contract.
+
+**Rewrite Dioram around React Flow** is not recommended. It sacrifices the small SVG path, does not automatically migrate existing render functions, and makes simple figures pay for unnecessary machinery.
+
+**A universal graph schema with many output backends** is not recommended. Dioram recipes should compose native React Flow values, not restrict custom components to a serialization schema or promise automatic parity between unrelated renderers.
+
+The intended abstraction is high-level preparation and composition, with native expressiveness retained. Keep toolchain dependencies separate from the optional React Flow runtime and zero-dependency SVG entry. Keep layout presets replaceable, and preserve manual positions with an explicit no-layout mode.
+
+Defer a general visual editor, workflow executor, collaboration, undo history, exhaustive cloud-icon catalog, automatic LikeC4 conversion, and arbitrary React-to-vector export. A useful figure workbench does not require those systems.
+
+The implementation should start with the end-to-end checkout authoring example, not an inventory of wrappers.
 
 ## Evidence and sources
 

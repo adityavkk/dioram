@@ -149,5 +149,5 @@ file every run; this produces the same one.
 ## Proposed React Flow target
 
 See [Dioram with React Flow](react-flow-proposal.md) for the repository evaluation,
-prior-art research, optional primitive API, and delivery gates. This is a proposal,
+prior-art research, composable APIs, authoring tools, and delivery gates. This is a proposal,
 not an implemented renderer; the SVG architecture above remains current.
