@@ -1,0 +1,134 @@
+{
+  "runtimeCommit": "96a426e87c8004b549a916707000bdc64ac750b6",
+  "scope": "Bounded six-order animation, not a traffic simulator or production regression suite.",
+  "model": {
+    "sampledFrames": 2121,
+    "causalRequestReplyPairs": 54,
+    "queueAccounting": "passed",
+    "workerCapacity": "passed",
+    "declinedNeverEnqueues": "passed"
+  },
+  "browserScenarios": {
+    "approved": {
+      "repeatableSeek": true,
+      "nodePositionsUnchanged": true,
+      "viewportUnchanged": true,
+      "samples": [
+        {"progress": 0, "phase": "arrive", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.08, "phase": "arrive", "packets": 2, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.18, "phase": "persist", "packets": 5, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.28, "phase": "authorize", "packets": 1, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.361, "phase": "authorize", "packets": 5, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.45, "phase": "authorize", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.53, "phase": "commit", "packets": 5, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.62, "phase": "publish", "packets": 6, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.68, "phase": "publish", "packets": 4, "jobs": {"absent": 2, "queued": 4, "working": 0, "done": 0}},
+        {"progress": 0.74, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 6, "working": 0, "done": 0}},
+        {"progress": 0.79, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 4, "working": 0, "done": 2}},
+        {"progress": 0.85, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 2, "working": 2, "done": 2}},
+        {"progress": 0.92, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 0, "working": 0, "done": 6}},
+        {"progress": 1, "phase": "finish", "packets": 0, "jobs": {"absent": 0, "queued": 0, "working": 0, "done": 6}}
+      ]
+    },
+    "declined": {
+      "repeatableSeek": true,
+      "nodePositionsUnchanged": true,
+      "viewportUnchanged": true,
+      "samples": [
+        {"progress": 0, "phase": "arrive", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.08, "phase": "arrive", "packets": 3, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.18, "phase": "persist", "packets": 3, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.28, "phase": "persist", "packets": 3, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.361, "phase": "authorize", "packets": 3, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.45, "phase": "authorize", "packets": 5, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.53, "phase": "authorize", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.62, "phase": "commit", "packets": 4, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.68, "phase": "commit", "packets": 1, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.74, "phase": "publish", "packets": 4, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.79, "phase": "publish", "packets": 2, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.85, "phase": "publish", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.92, "phase": "process", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 1, "phase": "finish", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}}
+      ]
+    },
+    "slow": {
+      "repeatableSeek": true,
+      "nodePositionsUnchanged": true,
+      "viewportUnchanged": true,
+      "samples": [
+        {"progress": 0, "phase": "arrive", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.08, "phase": "arrive", "packets": 1, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.18, "phase": "persist", "packets": 4, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.28, "phase": "authorize", "packets": 3, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.361, "phase": "authorize", "packets": 4, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.45, "phase": "commit", "packets": 4, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.53, "phase": "commit", "packets": 0, "jobs": {"absent": 6, "queued": 0, "working": 0, "done": 0}},
+        {"progress": 0.62, "phase": "publish", "packets": 4, "jobs": {"absent": 2, "queued": 4, "working": 0, "done": 0}},
+        {"progress": 0.68, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 5, "working": 1, "done": 0}},
+        {"progress": 0.74, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 5, "working": 1, "done": 0}},
+        {"progress": 0.79, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 4, "working": 1, "done": 1}},
+        {"progress": 0.85, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 3, "working": 1, "done": 2}},
+        {"progress": 0.92, "phase": "process", "packets": 0, "jobs": {"absent": 0, "queued": 3, "working": 1, "done": 2}},
+        {"progress": 1, "phase": "finish", "packets": 0, "jobs": {"absent": 0, "queued": 3, "working": 0, "done": 3}}
+      ]
+    }
+  },
+  "motionControls": {
+    "minimalPreservesTimeAndPaths": true,
+    "richTrailCount": 20,
+    "minimalTrailCount": 0,
+    "pause": {
+      "allMotionFrozen": true,
+      "playing": false
+    },
+    "reducedMotion": {
+      "auras": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "controlDisabled": true,
+      "packets": 0,
+      "paused": true,
+      "tails": 0
+    }
+  },
+  "mobile390px": {
+    "overflow": false,
+    "queueFits": true,
+    "viewport": "translate(-625px, 39.5px) scale(1)"
+  },
+  "additionalChecks": {
+    "sceneSourceHotReloadAndRestoration": true,
+    "staticWithoutTransportOrSummary": true,
+    "controlledWithoutElkResource": true,
+    "mainDiffPreserved": true,
+    "svgSourceUnchanged": true,
+    "dependenciesUnchanged": true
+  },
+  "buildKilobytes": {
+    "initialJavaScript": 449.59,
+    "initialJavaScriptGzip": 143.3,
+    "elk": 1441.37,
+    "elkGzip": 438.36,
+    "css": 34.11,
+    "cssGzip": 7.09,
+    "svgLibraryGzip": 8.29
+  },
+  "commands": [
+    "bun run check",
+    "bun run poc:check",
+    "bun run poc:build",
+    "bun run build:lib",
+    "bun run poc:capture --scenario slow --at 0.8 --variant inspect",
+    "git diff --check"
+  ],
+  "remainingLimits": [
+    "No 25/100-node performance profile.",
+    "No new production regression suite.",
+    "Canvas contrast and upstream control ARIA need manual review.",
+    "Static screenshots demonstrate frames, not animation cadence."
+  ]
+}

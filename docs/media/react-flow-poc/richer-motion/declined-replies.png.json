@@ -1,0 +1,142 @@
+{
+  "sourceCommit": "96a426e87c8004b549a916707000bdc64ac750b6",
+  "dirty": false,
+  "scenario": "declined",
+  "progress": 0.422,
+  "variant": "story",
+  "viewport": {
+    "width": 1440,
+    "height": 1376
+  },
+  "theme": "light",
+  "everydaySansLoaded": true,
+  "frame": {
+    "progress": 0.422,
+    "stepProgress": 0.501,
+    "playing": false,
+    "state": {
+      "phase": "authorize",
+      "declined": true,
+      "slow": false,
+      "flights": {
+        "api-payment": [
+          {
+            "order": 1,
+            "kind": "request",
+            "direction": 1,
+            "start": 0.03,
+            "duration": 0.28
+          },
+          {
+            "order": 2,
+            "kind": "request",
+            "direction": 1,
+            "start": 0.095,
+            "duration": 0.28
+          },
+          {
+            "order": 3,
+            "kind": "request",
+            "direction": 1,
+            "start": 0.16,
+            "duration": 0.28
+          },
+          {
+            "order": 4,
+            "kind": "request",
+            "direction": 1,
+            "start": 0.225,
+            "duration": 0.28
+          },
+          {
+            "order": 5,
+            "kind": "request",
+            "direction": 1,
+            "start": 0.29000000000000004,
+            "duration": 0.28
+          },
+          {
+            "order": 6,
+            "kind": "request",
+            "direction": 1,
+            "start": 0.355,
+            "duration": 0.28
+          },
+          {
+            "order": 1,
+            "kind": "reject",
+            "direction": -1,
+            "start": 0.39,
+            "duration": 0.25
+          },
+          {
+            "order": 2,
+            "kind": "reject",
+            "direction": -1,
+            "start": 0.455,
+            "duration": 0.25
+          },
+          {
+            "order": 3,
+            "kind": "reject",
+            "direction": -1,
+            "start": 0.52,
+            "duration": 0.25
+          },
+          {
+            "order": 4,
+            "kind": "reject",
+            "direction": -1,
+            "start": 0.585,
+            "duration": 0.25
+          },
+          {
+            "order": 5,
+            "kind": "reject",
+            "direction": -1,
+            "start": 0.65,
+            "duration": 0.25
+          },
+          {
+            "order": 6,
+            "kind": "reject",
+            "direction": -1,
+            "start": 0.7150000000000001,
+            "duration": 0.25
+          }
+        ]
+      },
+      "activity": {
+        "api": {
+          "label": "Awaiting payment replies",
+          "tone": "request"
+        },
+        "payment": {
+          "label": "Checking six payments",
+          "tone": "request"
+        }
+      },
+      "statuses": {
+        "shop": "Waiting",
+        "api": "Authorizing",
+        "orders": "6 pending",
+        "payment": "Checking"
+      },
+      "verdict": "Requests and their numbered replies can share the same connection."
+    }
+  },
+  "motion": {
+    "detail": "rich",
+    "reduced": false
+  },
+  "assets": {
+    "dist/index.html": "33127e3b82ee01fe4efab432738b429ff611cceae9b85c8ce8941ba415cf420e",
+    "dist/fonts/EverydaySans-Medium.ttf": "fbc2bda5615226ce490f6a26c917aec53da36e5d0f6f919a80d2ddbe11b018fb",
+    "dist/fonts/EverydaySans-Bold.ttf": "446032090158275d8699ae0f9386183fabb5b92961ce0a6184d2257476aaeb28",
+    "dist/fonts/EverydaySans-Regular.ttf": "72de13a9a284d8e6a2d41c2ac34ee431a19a01990736d2d6c7c1171fb1616638",
+    "dist/assets/index-JnzTEIZs.js": "f7b717697f21ca7366da87aaff19f82120e86d173288a56be7f45fa8fb4ee50a",
+    "dist/assets/elk.bundled-CogWWq--.js": "fe6205df4d0c523c26dd9b45cc83c688379bbcff6ffdea03ebc5cecaf48dc20a",
+    "dist/assets/index-Ddatp7-Q.css": "19a40c830e6979aa4484994f18e8fa8217339199a32c95dbdd84c0e67bc67c1a"
+  },
+  "note": "Browser raster capture. No promise of byte-identical images or vector export."
+}

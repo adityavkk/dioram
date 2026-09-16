@@ -1,0 +1,7 @@
+{
+  "sampledFrames": 2121,
+  "causalRequestReplyPairs": 54,
+  "queueAccounting": "passed",
+  "workerCapacity": "passed",
+  "declinedNeverEnqueues": "passed"
+}

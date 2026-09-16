@@ -1,0 +1,52 @@
+{
+  "sourceCommit": "96a426e87c8004b549a916707000bdc64ac750b6",
+  "dirty": false,
+  "scenario": "slow",
+  "progress": 0.8,
+  "variant": "inspect",
+  "viewport": {
+    "width": 1440,
+    "height": 1376
+  },
+  "theme": "light",
+  "everydaySansLoaded": true,
+  "frame": {
+    "progress": 0.8,
+    "stepProgress": 0.487,
+    "playing": false,
+    "state": {
+      "phase": "process",
+      "declined": false,
+      "slow": true,
+      "flights": {},
+      "activity": {
+        "queue": {
+          "label": "One worker, backlog remains",
+          "tone": "event"
+        }
+      },
+      "statuses": {
+        "shop": "6 confirmed",
+        "api": "Complete",
+        "orders": "6 confirmed",
+        "payment": "6 approved",
+        "queue": "Backpressure"
+      },
+      "verdict": "One slower worker handles three orders in this window. The others remain queued."
+    }
+  },
+  "motion": {
+    "detail": "rich",
+    "reduced": false
+  },
+  "assets": {
+    "dist/index.html": "33127e3b82ee01fe4efab432738b429ff611cceae9b85c8ce8941ba415cf420e",
+    "dist/fonts/EverydaySans-Medium.ttf": "fbc2bda5615226ce490f6a26c917aec53da36e5d0f6f919a80d2ddbe11b018fb",
+    "dist/fonts/EverydaySans-Bold.ttf": "446032090158275d8699ae0f9386183fabb5b92961ce0a6184d2257476aaeb28",
+    "dist/fonts/EverydaySans-Regular.ttf": "72de13a9a284d8e6a2d41c2ac34ee431a19a01990736d2d6c7c1171fb1616638",
+    "dist/assets/index-JnzTEIZs.js": "f7b717697f21ca7366da87aaff19f82120e86d173288a56be7f45fa8fb4ee50a",
+    "dist/assets/elk.bundled-CogWWq--.js": "fe6205df4d0c523c26dd9b45cc83c688379bbcff6ffdea03ebc5cecaf48dc20a",
+    "dist/assets/index-Ddatp7-Q.css": "19a40c830e6979aa4484994f18e8fa8217339199a32c95dbdd84c0e67bc67c1a"
+  },
+  "note": "Browser raster capture. No promise of byte-identical images or vector export."
+}
