@@ -387,6 +387,8 @@ Defer a general visual editor, workflow executor, collaboration, undo history, e
 
 The implementation should start with the end-to-end checkout authoring example, not an inventory of wrappers.
 
+A throwaway source-level experiment is available on `poc/react-flow-authoring`. See [the prototype guide](react-flow-poc.md) for its scope, commands, and limits. It does not implement the proposed production entry point or complete the delivery gates.
+
 ## Evidence and sources
 
 Local scope: `/Users/auk000v/dev/dioram`, branch `main`, HEAD `2253890`, including pre-existing edits to `package.json`, `src/core/geom.ts`, `src/primitives/edge.ts`, and `src/styles/dioram.css`. Those implementation edits were preserved. This proposal does not modify them.

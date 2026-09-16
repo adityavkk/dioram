@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
@@ -13,5 +17,13 @@
     "skipLibCheck": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "demo", "vite.config.ts", "vite.lib.config.ts"]
+  "include": [
+    "src",
+    "demo",
+    "vite.config.ts",
+    "vite.lib.config.ts"
+  ],
+  "exclude": [
+    "demo/prototype-react-flow"
+  ]
 }

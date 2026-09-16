@@ -4,7 +4,10 @@
   "description": "Staged SVG diagrams: a primitive kit plus a deterministic scene engine for explorable technical figures.",
   "type": "module",
   "license": "MIT",
-  "files": ["dist", "src"],
+  "files": [
+    "dist",
+    "src"
+  ],
   "main": "./dist/dioram.js",
   "module": "./dist/dioram.js",
   "types": "./dist/index.d.ts",
@@ -21,11 +24,22 @@
     "build": "vite build",
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json",
     "preview": "vite preview",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "poc": "cd demo/prototype-react-flow && bun install --frozen-lockfile && bun run dev",
+    "poc:check": "cd demo/prototype-react-flow && bun run check",
+    "poc:build": "cd demo/prototype-react-flow && bun run build",
+    "poc:capture": "cd demo/prototype-react-flow && bun run capture"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
   },
-  "keywords": ["svg", "diagram", "animation", "explorable", "visualization", "scene"]
+  "keywords": [
+    "svg",
+    "diagram",
+    "animation",
+    "explorable",
+    "visualization",
+    "scene"
+  ]
 }

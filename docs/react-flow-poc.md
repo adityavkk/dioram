@@ -1,0 +1,99 @@
+# React Flow authoring prototype
+
+Status: throwaway source-level experiment on `poc/react-flow-authoring`. Not a published API or an approved production implementation. The [proposal](react-flow-proposal.md) remains the intended direction.
+
+## Question
+
+Can an author compose one polished interactive diagram without rebuilding a React app, while retaining native React Flow components and state ownership?
+
+This prototype uses one checkout graph in three different presentations. It retains the existing SVG renderer and reuses the existing scene runner. Main checkout changes were not copied into the worktree or modified.
+
+## Run
+
+From this branch's worktree:
+
+```sh
+bun run poc
+```
+
+The command installs the prototype's locked dependencies and starts Vite at `http://127.0.0.1:5182/`. React, React Flow, and ELK are isolated in `demo/prototype-react-flow/package.json`. Nothing is installed globally.
+
+The preview copies authorized local Everyday Sans files from `~/.config/d2/fonts/` into an ignored asset directory. If those files are absent, it warns and uses the system font fallback. Do not commit or redistribute the copied font files without authorization.
+
+| URL query | What to compare |
+| --- | --- |
+| `?variant=inspect` | Canvas with service navigation and a detail panel |
+| `?variant=story` | Step list, shared graph, seekable request and conclusion |
+| `?variant=workbench` | Actual graph/custom-node source beside the graph, with live state below |
+| `?static=1` | Same graph without a scene provider, transport, or clock |
+| `?controlled=1&variant=inspect` | Caller-owned native nodes, edges and change handlers, with supplied positions and no ELK request |
+
+The floating A/B/C switcher is development-only. Left/right keys switch views outside inputs and the graph. State is in memory. Source changes reset graph positions; this prototype does not implement state-preserving graph reconciliation during hot reload.
+
+## Try it
+
+1. Select a component on the canvas. Its native `onNodeClick` callback updates the inspector once.
+2. Open the fulfillment queue's consumers. This is an ordinary custom React node with unrelated `data`, its own button/state, and a native handle. Layout measures its new height.
+3. Change the scenario to payment declined. The order remains, but no fulfillment event is sent.
+4. Scrub to 45%, move away, and return. The same packet returns to the same path position.
+5. Enable node dragging, move a card, then rewind. Layout and viewport should remain unchanged.
+6. Try the caller-controlled URL. Pointer dragging and native keyboard movement update the caller's node state. Rewinding does not reset it.
+7. At a narrow viewport, use the service buttons to focus a card at 100% rather than shrinking every label to fit the whole graph.
+8. Edit `demo/prototype-react-flow/checkout.diagram.tsx`. Vite updates the preview and its source panel.
+
+## Build and capture
+
+```sh
+bun run check
+bun run poc:check
+bun run poc:build
+bun run build:lib
+bun run poc:capture --scenario declined --at 0.45 --out /tmp/checkout.png
+```
+
+`poc:build` produces `demo/prototype-react-flow/dist/`, a standalone HTML/assets directory. The same application and graph module run in development and production.
+
+Capture requires the already-installed `agent-browser` and Chrome. It builds, starts a temporary loopback preview, selects a scenario/time, waits for layout and fonts, captures the full figure, and shuts down its own browser/server. Its JSON sidecar records the frame, source commit/dirty flag, viewport, font availability, and hashes of built assets. `--at end` is the default; numeric values range from 0 to 1. `--variant` accepts `inspect`, `story`, or `workbench`.
+
+This is raster output. It is not a vector exporter or a claim of byte-identical browser rendering. The installed browser CLI needs the complete element inside the viewport for reliable element capture, so the command expands the viewport height before capturing.
+
+## Implementation boundary
+
+| File | Purpose |
+| --- | --- |
+| `demo/prototype-react-flow/checkout.diagram.tsx` | Authored native graph, helpers, custom node registration, layout choice |
+| `demo/prototype-react-flow/QueueNode.tsx` | Native `NodeProps` and handles, arbitrary custom data/content |
+| `demo/prototype-react-flow/checkout.scene.ts` | Pure checkout steps using the existing engine |
+| `demo/prototype-react-flow/kit/definition.ts` | Small native-object helper experiment |
+| `demo/prototype-react-flow/kit/Diagram.tsx` | Defaults plus native generic React Flow props and children |
+| `demo/prototype-react-flow/kit/layout.tsx` | Lazy ELK import, font/size measurement, handle mapping and stale-result rejection |
+| `demo/prototype-react-flow/kit/playback.tsx` | Cached subscription adapter, controls, lifecycle cleanup |
+| `demo/prototype-react-flow/kit/cards.tsx` | Styled components and progress-driven packet |
+| `demo/prototype-react-flow/Workbench.tsx` | Three presentation variants and caller-controlled example |
+| `demo/prototype-react-flow/capture.ts` | Built-figure PNG capture and metadata |
+
+The playback adapter deliberately retains checkout-specific types. The scene still supplies unused SVG dimensions and a no-op `render` to satisfy today's `SceneDef`. A production renderer-neutral API has not been extracted.
+
+## Preliminary finding
+
+The composition is useful enough to continue evaluating. The authored graph is 24 lines, plus a 22-line custom node and a separate behavior module. The graph contains no React mounting, font/CSS wiring, layout measurement, or animation loop. Those concerns live in the shared prototype harness, not in each figure.
+
+Native extension worked for a custom data shape and component, native handles, a `Panel` child, click callbacks, controlled graph state, pointer dragging, and keyboard movement. This does not prove compatibility with every React Flow feature.
+
+Two integration failures were caught during the experiment:
+
+- A thicker declined-status border changed card height, causing layout and viewport movement during seeking. The badge now keeps fixed geometry. Repeated seeks preserve node/packet positions and viewport.
+- Browser element screenshots left off-screen figure regions blank. Capture now increases viewport height to contain the figure before taking the image.
+
+## Limits before production
+
+- ELK is lazy-loaded, but large. It currently uses the bundled in-process implementation. A worker and layout/export packaging need a separate decision.
+- Styles and node positions are not interchangeable with arbitrary components by magic. Custom dimensions, handle changes and accessibility still need care.
+- This is flat layered positioning with native Bezier edges, not obstacle-avoiding ELK edge routing or nested groups.
+- No generic CLI scaffold, source editor, briefs embedding, no-JavaScript/print fallback, or saved user edits.
+- No automatic SVG migration or root `dioram/react-flow` package export. The existing SVG source is unchanged.
+- Core runner validation/lifecycle issues from the evaluation remain. This prototype supplies valid browser-side scenes and avoids the terminal-step reset in its controls; it does not repair the underlying API.
+- Accessibility checks have incomplete canvas contrast cases and an upstream controls ARIA review item. Zero automated violations is not a full accessibility sign-off.
+- Verification uses browser probes and build/type checks, not a new regression suite. Do not promote this throwaway code directly into production.
+
+The next decision is whether these composed APIs and the preview workbench feel useful enough to extract into supported packages. Try the three views before choosing their default presentation.

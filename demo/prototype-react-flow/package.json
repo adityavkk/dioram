@@ -1,0 +1,26 @@
+{
+  "name": "dioram-authoring-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run fonts && vite",
+    "fonts": "node prepare-fonts.mjs",
+    "check": "tsc --noEmit",
+    "build": "bun run check && bun run fonts && vite build",
+    "capture": "bun run build && bun capture.ts"
+  },
+  "dependencies": {
+    "@xyflow/react": "12.11.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "elkjs": "0.12.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/node": "22.10.2",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.3"
+  }
+}
