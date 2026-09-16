@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
-import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, Position, type EdgeProps } from "@xyflow/react";
 import { clamp, easeInOut, lerpPoint, type Point } from "../../../src/core/geom";
 import { flightProgress, type Flight } from "./packets";
 import { usePlaybackValue } from "./playback";
@@ -14,6 +14,9 @@ function along(points: Point[], fraction: number): Point {
 
 export const TraceEdge = memo(function TraceEdge(props: EdgeProps) {
   const [path, x, y] = getBezierPath(props);
+  const vertical = props.sourcePosition === Position.Top || props.sourcePosition === Position.Bottom;
+  // Keep default labels away from the moving packet lanes.
+  const labelTransform = vertical ? `translate(20px, -50%) translate(${x}px, ${y}px)` : `translate(-50%, -100%) translate(${x}px, ${y - 20}px)`;
   const wire = useRef<SVGPathElement>(null);
   const [geometry, setGeometry] = useState<{ path: string; points: Point[] } | null>(null);
   const flights = usePlaybackValue((v) => v.motion.flights?.[props.id] ?? NO_FLIGHTS, NO_FLIGHTS);
@@ -62,6 +65,6 @@ export const TraceEdge = memo(function TraceEdge(props: EdgeProps) {
         </g>
       </g>;
     })}
-    {props.label && <EdgeLabelRenderer><span className={`edge-label nodrag nopan${active ? " edge-active" : ""}`} style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}>{props.label}</span></EdgeLabelRenderer>}
+    {props.label && <EdgeLabelRenderer><span className={`edge-label nodrag nopan${active ? " edge-active" : ""}`} style={{ transform: labelTransform }}>{props.label}</span></EdgeLabelRenderer>}
   </>;
 });
