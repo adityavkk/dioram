@@ -1,15 +1,24 @@
-import { defineConfig } from "vite";
+import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   build: {
-    lib: {
-      entry: "src/index.ts",
-      name: "dioram",
-      fileName: () => "dioram.js",
-      formats: ["es"],
-    },
-    outDir: "dist",
+    outDir: 'dist',
     emptyOutDir: true,
-    cssCodeSplit: false,
+    target: 'es2022',
+    lib: {
+      entry: {
+        dioram: resolve(__dirname, 'src/index.ts'),
+        element: resolve(__dirname, 'src/integrations/element.ts'),
+        cue: resolve(__dirname, 'src/integrations/cue.ts'),
+      },
+      formats: ['es'],
+      fileName: (_format, entryName) => `${entryName}.js`,
+    },
+    rollupOptions: {
+      output: {
+        chunkFileNames: 'chunks/[name]-[hash].js',
+      },
+    },
   },
 });

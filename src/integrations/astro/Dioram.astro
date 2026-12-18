@@ -1,0 +1,76 @@
+---
+/**
+ * Dioram.astro — Zero-framework Astro component for Cue MDX slides and research essays.
+ *
+ * Build-time SSR emits the complete settled Longhand SVG directly into HTML (zero CLS,
+ * full print/PDF/no-JS legibility), then progressively enhances into <dioram-scene>.
+ */
+import { ARCHETYPES, type ArchetypeName } from '../../archetypes/index';
+import type { ControlsMode, SceneSpec, StageMode } from '../../ir/types';
+import { renderStaticSVG } from '../../runtime/static';
+import type { DioramTheme } from '../../tokens/theme';
+import '../../tokens/tokens.css';
+import '../../tokens/styles.css';
+
+export interface Props {
+  scene?: SceneSpec;
+  archetype?: ArchetypeName;
+  mode?: StageMode;
+  controls?: ControlsMode;
+  theme?: DioramTheme;
+  frameless?: boolean;
+  loop?: boolean;
+  class?: string;
+}
+
+const {
+  scene,
+  archetype,
+  mode = 'play',
+  controls = 'ring',
+  theme,
+  frameless = false,
+  loop = true,
+  class: className = '',
+} = Astro.props;
+
+const resolvedSpec: SceneSpec | undefined = scene ?? (archetype ? ARCHETYPES[archetype]() : undefined);
+if (!resolvedSpec) {
+  throw new Error('<Dioram /> requires either a `scene` SceneSpec or an `archetype` name.');
+}
+
+const ssrSvg = renderStaticSVG(resolvedSpec);
+const jsonSpec = JSON.stringify(resolvedSpec).replace(/</g, '\\u003c');
+---
+
+<dioram-scene
+  class={className}
+  mode={mode}
+  controls={controls}
+  theme={theme}
+  frameless={frameless ? 'true' : undefined}
+  loop={loop ? 'true' : 'false'}
+>
+  <script type="application/json" set:html={jsonSpec} />
+  <figure class="dio-stage" data-mode="static" data-frameless={frameless ? 'true' : undefined}>
+    <div class="dio-header">
+      <div class="dio-heading-col">
+        <div class="dio-breadcrumbs">
+          <span class="dio-crumb-current">{resolvedSpec.title}</span>
+        </div>
+        {resolvedSpec.steps?.length ? (
+          <div class="dio-caption-slot">
+            <p class="dio-caption-text">
+              {resolvedSpec.steps[resolvedSpec.settledStep ?? resolvedSpec.steps.length - 1]?.narrative}
+            </p>
+          </div>
+        ) : null}
+      </div>
+    </div>
+    <div class="dio-viewport" set:html={ssrSvg} />
+  </figure>
+</dioram-scene>
+
+<script>
+  import '../element';
+</script>

@@ -1,7 +1,17 @@
-import { defineConfig } from "vite";
+import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
 
 export default defineConfig({
-  root: "demo",
-  build: { outDir: "../dist-demo", emptyOutDir: true },
-  server: { port: 5178 },
+  root: 'demo',
+  base: './',
+  resolve: {
+    alias: {
+      dioram: resolve(__dirname, 'src/index.ts'),
+    },
+  },
+  build: {
+    outDir: resolve(__dirname, 'dist-demo'),
+    emptyOutDir: true,
+    target: 'es2022',
+  },
 });

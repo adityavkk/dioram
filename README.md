@@ -1,201 +1,122 @@
-# dioram
+# Dioram
 
-Animated SVG diagrams for technical writing. A primitive kit plus a deterministic scene engine,
-in about 1,400 lines with no runtime dependencies.
+**A composable, zero-dependency SVG diagram language in the Longhand monograph grammar.**
 
-<p align="center">
-  <img src="docs/media/object-walk.gif" alt="A client walks an object graph held in a remote store. Objects known but not yet fetched appear as dashed placeholders; each request crosses a wire and its response reveals the next round of lookups. Counters track objects, round trips and wall time." width="900">
-</p>
+Dioram turns plain, declarative graphs into calm, interactive system diagrams for technical talks, research monographs, and documentation. It unites:
 
-## Install
+- **Longhand Monograph Spread design tokens** (OKLCH hue 159 mineral-stone paper, iron-pine ink, self-hosted Piazzolla & Go Mono, fjord steel figure accents, fault red for faults only, and botanical spruce strictly on interactive operables).
+- **Dynamic system primitives & UX** (Z-order border-clipped tokens, upright payload pills, bounded slot queues, inline deadline timers, borderless load meter tables, self-loop retry arches, a 42px radial Play/Pause + horizontal drag-scrub ring, live crossfading narrative subtitles, and multi-level FLIP semantic drill-down with depth-encoded concentric frames and breadcrumbs).
+- **Explanatory monograph archetypes** (agents, operators, enforcement boundary walls, sandboxes, durable append-only logs with cursors, process strips, and crow's-foot entity models) with a **settled-frame-first** invariant for print, PDF, SSR, and reduced motion.
 
-```bash
-npm install dioram
-```
+| Two levels deep (FLIP semantic drill-down) | Policy enforcement boundary |
+| :---: | :---: |
+| ![Two levels deep drill-down](docs/media/cap-two-levels-deep.png) | ![Policy enforcement boundary](docs/media/cap-enforcement.png) |
+
+| Dynamic system primitives | Dark paper mode |
+| :---: | :---: |
+| ![Dynamic system primitives](docs/media/05b-dynamic-bottom.png) | ![Gallery in dark paper mode](docs/media/02-gallery-dark.png) |
+
+---
+
+## Seven Orthogonal Primitives
+
+Every diagram compiles to one JSON-serializable `SceneSpec` with zero hand-computed pixel math (see [docs/LANGUAGE.md](docs/LANGUAGE.md) for the full specification):
+
+1. **Hybrid layout** — `row`, `column`, `branch`, `grid`, `table`, and `manual` with automatic sibling height equalization and auto-bounded zones.
+2. **Semantic nodes** — Opaque `box`, double-bordered clickable `composite`, `diamond`, `agent` hexagon, `person`, `system`, `doc`, `sandbox`, and `log`.
+3. **Edges & ports** — `directed`, `bidirectional`, `loop` U-arches, `crow` cardinality ends, multi-wire face fanning, and boundary pass-through ports (`in:left`, `out:right`, `in:top`, `out:bottom`).
+4. **Border-clipped tokens** — `pulse` rounded squares and upright `pill` badges rendered behind opaque nodes so payloads slide smoothly out of and back behind borders.
+5. **Stateful widgets** — Pure functions of timeline `t`: `slots` (matching pulses 1:1), `timer` (status + countdown + inline bar), `logCells` (with moving acked cursor), `status` (`.o-ok` / `.o-no`), `counter`, and `meterTable`.
+6. **Deterministic timeline & radial control** — `evaluateScene(spec, t)` powers smooth playback, click Play/Pause, horizontal pointer-drag scrubbing (`↔`), crossfading narrative subtitles, and instant print/reduced-motion settled frames.
+7. **Recursive hierarchy** — Any node with a `subgraph` automatically renders double-bordered and opens via 2-phase FLIP zoom into depth-encoded concentric frames with slash-delimited breadcrumbs (`Two levels deep / Router / Rules`).
+
+---
+
+## Quick Start
+
+### 1. Archetype one-liner (ESM / TypeScript)
 
 ```ts
-import "dioram/tokens.css";
-import "dioram/styles.css";
-```
+import 'dioram/tokens.css';
+import 'dioram/styles.css';
+import { drilldownSystem, mountDioram } from 'dioram';
 
-## Quickstart
-
-A scene is an initial state plus ordered steps that transform it. You write `render`; the engine
-handles the clock, the transport controls, and playback.
-
-```ts
-import { defineScene, mount, node, edge, packet, pulse, lerp, easeInOut } from "dioram";
-
-interface State { sent: boolean }
-
-const ping = defineScene<State>({
-  id: "ping",
-  title: "One request",
-  description: "A client sends a request to a server and receives a response.",
-  width: 600,
-  height: 200,
-
-  init: () => ({ sent: false }),
-
-  steps: () => [
-    { label: "idle" },
-    { label: "request", enter: (s) => ({ ...s, sent: true }) },
-  ],
-
-  render: ({ state, t }) => [
-    node({ key: "client", x: 40, y: 70, w: 140, h: 60, title: "client" }),
-    node({
-      key: "server", x: 420, y: 70, w: 140, h: 60, title: "server",
-      tone: "accent", state: state.sent ? "active" : undefined,
-    }),
-    edge({ key: "wire", from: { x: 180, y: 100 }, to: { x: 420, y: 100 }, hot: state.sent }),
-    state.sent && pulse({ key: "spark", x: lerp(190, 410, easeInOut(t)), y: 100 }),
-  ],
+mountDioram(document.getElementById('diagram')!, drilldownSystem(), {
+  controls: 'ring', // click to play/pause, drag horizontally to scrub
 });
-
-mount(document.querySelector("#figure")!, ping);
 ```
 
-`mount` returns `{ runner, el, destroy }`. Autoplay is gated on viewport visibility, and readers who
-prefer reduced motion get the final state instead of an empty first frame.
-
-## How it works
-
-**A scene is a fold, not an animation script.** Steps are folded once into concrete states, so
-`states[i]` holds for the whole of step `i`. Playback is then pure lookup: a clock picks
-`(index, t)` and rendering is `render(states[index], t)`.
-
-This makes scrubbing, stepping backwards, restarting and changing a parameter the same operation.
-Nothing accumulates, so nothing drifts.
-
-**Primitives take a tone and a state, never a colour.** Both land as data attributes, and the
-stylesheet turns them into paint. Retheming is a stylesheet edit rather than a sweep through every
-figure.
-
-**Animation lives in CSS.** Discrete change (a node becomes `active`) is a state change between
-steps that CSS transitions ease. Continuous motion (a pulse crossing a wire) reads `t`, the 0..1
-progress within the current step. No scene contains animation code.
-
-## Interactive parameters
-
-Declared parameters render as controls, and changing one refolds the scene. A parameter can
-therefore change the outcome, not just the appearance:
+### 2. Fluent TypeScript builder
 
 ```ts
-params: [
-  { id: "replicas", label: "Replicas", min: 2, max: 6, value: 4,
-    format: (v) => `Replicas: ${v} (cluster of ${v + 1})` },
-  { id: "failures", label: "Offline", min: 0, max: 4, value: 0 },
-],
-steps: (params) => { /* branch on params: quorum met, or not */ },
+import { scene, mountDioram } from 'dioram';
+
+const spec = scene('retry', 'Retry and commit')
+  .layout('row', { gapX: 120 })
+  .node('worker', 'Worker')
+  .node('store', 'Store')
+  .loop('retry', 'worker', { label: 'retry' })
+  .edge('save', 'worker', 'store', { label: 'save' })
+  .step('backoff', 'A transient conflict loops back with bounded backoff.', {
+    nodes: { worker: { state: 'fault', tone: 'alert' } },
+    edges: { retry: { state: 'fault', tone: 'alert' } },
+    flows: [{ edge: 'retry', token: 'pulse', tone: 'alert' }],
+  })
+  .step('commit', 'Once clear, the worker flushes the write to the store.', {
+    nodes: { store: { state: 'active', tone: 'accent' } },
+    edges: { save: { state: 'active', tone: 'accent' } },
+    flows: [{ edge: 'save', token: 'pulse', tone: 'accent' }],
+  })
+  .build();
+
+mountDioram(host, spec);
 ```
 
-Below, three of four replicas are unreachable, so the same animation ends in an abort:
+### 3. Web Component (`<dioram-scene>`) & Cue HTML decks
 
-<p align="center">
-  <img src="docs/media/quorum-write.gif" alt="A quorum replicated write. The leader proposes to four replicas; three are offline and never acknowledge. The vote count falls short of the quorum threshold and the write aborts." width="900">
-</p>
+```html
+<script src="dioram.standalone.js"></script>
 
-## Verdicts
-
-An optional `verdict(frame)` returns the claim the current frame is making, rendered under the
-figure. A diagram that moves is easy to watch and hard to conclude from:
-
-```ts
-verdict: ({ state, params }) =>
-  state.crashed
-    ? `${state.lost.length} records were acknowledged and are now gone.`
-    : `${state.durable.length} records on ${state.fsyncs} fsyncs.`,
+<dioram-scene archetype="drilldown-system" controls="ring"></dioram-scene>
 ```
 
-<p align="center">
-  <img src="docs/media/group-commit.gif" alt="Write-ahead log group commit. Records accumulate in a volatile buffer and each batch is carried to durable storage by a single fsync. Counters track records durable, fsyncs issued, and records acknowledged but not yet durable." width="900">
-</p>
+Or inline any validated `SceneSpec` JSON (schema published at `dist/dioram.schema.json`):
 
-## Primitives
-
-| Primitive | Use |
-|---|---|
-| `node` | A titled card: a service, a store, a replica. |
-| `slot` | A small labelled cell: log entry, cache line, object. `placeholder` marks one that is known but not yet fetched. |
-| `edge` / `lane` | Connectors. Curved by default, or `line` / `elbow`. `hot` lights the wire carrying traffic; `progress` draws it on. |
-| `pulse` | The travelling spark. Reserved for one thing per figure. |
-| `packet` | A labelled message in flight. |
-| `chip` | An inverting label. `policy` for identifiers, `reason` for the predicate that cut something. |
-| `badge` | A pill: a ref name, a status, a count. |
-| `label` | Standalone type: headings and annotations. |
-| `counter` | A large number with a caption. |
-| `meter` | A bar: buffer fill, quorum progress, replication lag. |
-| `phaseStrip` | Segmented protocol phases. |
-| `frame` | A titled region grouping nodes into a zone. |
-
-Geometry helpers (`anchor`, `bezierPath`, `pointOnBezier`, `column`, `grid`, `phase`, `easeInOut`)
-are exported for hand-placing layouts. There is no auto-layout: a good technical figure is composed,
-not generated.
-
-## Theming
-
-Every primitive paints from `--dio-*` custom properties. Three ways to change them, cheapest first:
-
-```css
-/* 1. Globally */
-:root { --dio-accent: #B4530A; --dio-paper: #F7F7F5; }
+```html
+<dioram-scene controls="bar">
+  <script type="application/json">
+    { "id": "req", "title": "Request and response", "layout": { "kind": "row" }, ... }
+  </script>
+</dioram-scene>
 ```
 
-```ts
-/* 2. At runtime, whole or partial */
-import { applyTheme, slateTheme } from "dioram";
-applyTheme(document.body, slateTheme);
-applyTheme(document.body, { accent: "#7A2E8C" });
+Use `attachCueDeck()` from `dioram/cue` to pause off-slide diagrams, sync `.fragment` clicks to step indices, and lock settled frames on `?still` or print.
+
+### 4. Astro & Cue MDX slides (`<Dioram />`)
+
+```astro
+---
+import Dioram from 'dioram/astro';
+import { enforcementLayers } from 'dioram';
+---
+
+<Dioram scene={enforcementLayers()} controls="ring" />
 ```
 
-```ts
-/* 3. Scoped to one figure */
-mount(el, scene, { theme: { accent: "#2F6E3B" } });
-```
+`<Dioram />` renders the complete settled Longhand SVG at build time via `renderStaticSVG()` (zero CLS, full print/PDF/no-JS legibility) and hydrates interactively with zero framework runtime.
 
-Dark mode is the same token names with dark values, applied via `[data-theme="dark"]` or
-`prefers-color-scheme`. No component carries a second theme. All three take effect without a
-re-render.
-
-## API
-
-```ts
-mount(host, scene, options?): Stage
-// options: { autoplay?, controls?, pauseOffscreen?, theme? }
-
-stage.runner.play() / pause() / toggle()
-stage.runner.next() / prev() / restart() / end()
-stage.runner.seekStep(i) / seekProgress(0..1)
-stage.runner.setParam(id, value)
-stage.runner.subscribe(frame => {})   // returns an unsubscribe
-stage.destroy()
-```
-
-`enter` must be pure: it is called during a refold, not once per playthrough.
-
-## Accessibility
-
-Each figure is `role="img"` with the scene's `description` as its label, so a moving diagram is not
-invisible to a screen reader. Transport controls are real buttons and inputs. Under
-`prefers-reduced-motion` the stage seeks to the final state and does not autoplay; the transport
-still works for deliberate playback.
+---
 
 ## Development
 
 ```bash
 bun install
-bun run dev          # demo at http://localhost:5178
-bun run check        # typecheck
-bun run build:lib    # library + type declarations
-./scripts/record.sh  # regenerate the animations above
+bun run dev      # Interactive gallery & live JSON playground on :5178
+bun run check    # Strict TypeScript check
+bun test         # Geometry, layout, timeline, hierarchy, and SSR SVG tests
+bun run build    # ESM library, standalone bundle, JSON schema, and Pages demo
 ```
 
-`src/` is the library. `demo/scenes/` holds the three figures shown here.
-See [docs/architecture.md](docs/architecture.md) for the design rationale.
+## License
 
-## Status
-
-Prototype. The core is stable; the primitive set will grow. Not yet published to npm.
-
-MIT
+MIT — see [LICENSE](LICENSE). Self-hosted Piazzolla (OFL) and Go Mono fonts are bundled with their licenses under `src/tokens/fonts/`.

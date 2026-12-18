@@ -1,31 +1,53 @@
 {
   "name": "dioram",
-  "version": "0.1.0",
-  "description": "Staged SVG diagrams: a primitive kit plus a deterministic scene engine for explorable technical figures.",
+  "version": "1.0.0",
+  "description": "Composable, zero-dependency animated SVG diagram language in the Longhand monograph grammar.",
   "type": "module",
   "license": "MIT",
-  "files": ["dist", "src"],
-  "main": "./dist/dioram.js",
-  "module": "./dist/dioram.js",
-  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/adityavkk/dioram.git"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/dioram.js"
     },
-    "./tokens.css": "./src/styles/tokens.css",
-    "./styles.css": "./src/styles/dioram.css"
+    "./element": {
+      "types": "./dist/integrations/element.d.ts",
+      "import": "./dist/element.js"
+    },
+    "./cue": {
+      "types": "./dist/integrations/cue.d.ts",
+      "import": "./dist/cue.js"
+    },
+    "./astro": "./src/integrations/astro/Dioram.astro",
+    "./tokens.css": "./src/tokens/tokens.css",
+    "./styles.css": "./src/tokens/styles.css",
+    "./standalone": "./dist/dioram.standalone.js",
+    "./schema.json": "./dist/dioram.schema.json"
   },
+  "files": [
+    "dist",
+    "src/tokens",
+    "src/integrations/astro",
+    "docs/LANGUAGE.md",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "vite --port 5178",
+    "build": "bun run build:lib && bun run build:standalone && bun run build:schema && bun run build:demo",
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json",
-    "preview": "vite preview",
-    "check": "tsc --noEmit"
+    "build:standalone": "vite build --config vite.standalone.config.ts",
+    "build:schema": "bun run scripts/emit-schema.ts",
+    "build:demo": "vite build",
+    "preview": "vite preview --port 4178",
+    "check": "tsc --noEmit",
+    "test": "bun test"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
-  },
-  "keywords": ["svg", "diagram", "animation", "explorable", "visualization", "scene"]
+  }
 }

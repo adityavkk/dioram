@@ -1,54 +1,13 @@
-<!doctype html>
-<html lang="en" data-theme="light">
+<!DOCTYPE html>
+<html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>dioram — staged SVG diagrams</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dioram — Composable Monograph Diagrams</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='5' fill='%23f4f9f6' stroke='%23111d16' stroke-width='2'/%3E%3Crect x='8' y='8' width='16' height='16' rx='2.5' fill='none' stroke='%231f5a78' stroke-width='1.75'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23186138'/%3E%3C/svg%3E" />
   </head>
   <body>
-    <header class="page-head">
-      <div class="page-head-inner">
-        <p class="eyebrow">dioram</p>
-        <h1>Staged SVG diagrams</h1>
-        <p class="lede">
-          A primitive kit that paints tone and state, never colour, and a scene engine that folds
-          steps into states so a clock can resolve any frame. Three figures below, one engine, no
-          animation code in any of them.
-        </p>
-        <div class="switches">
-          <label class="switch">
-            <span>Palette</span>
-            <select id="theme-select">
-              <option value="briefs">briefs</option>
-              <option value="slate">slate</option>
-            </select>
-          </label>
-          <label class="switch">
-            <span>Mode</span>
-            <select id="mode-select">
-              <option value="light">light</option>
-              <option value="dark">dark</option>
-            </select>
-          </label>
-        </div>
-      </div>
-    </header>
-
-    <main id="app"></main>
-
-    <footer class="page-foot">
-      <p>
-        Prototype. Primitives, engine and theming are the library; the three scenes are demo code
-        living in <code>demo/scenes/</code>.
-      </p>
-    </footer>
-
+    <div id="app"></div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

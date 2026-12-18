@@ -1,35 +1,110 @@
-/**
- * dioram — staged SVG diagrams.
- *
- * Two halves that only meet at `mount`:
- *   1. a primitive kit that renders tone-and-state, never colour;
- *   2. a scene engine that folds steps into states and resolves a clock.
- *
- * Import the stylesheets once per app:
- *   import "dioram/tokens.css";
- *   import "dioram/styles.css";
- */
+// Canonical IR & Validation
+export type {
+  BoundaryAnchor,
+  ControlsMode,
+  CounterWidgetSpec,
+  CrowKind,
+  EdgeKind,
+  EdgeRoute,
+  EdgeSpec,
+  ElementState,
+  EvaluatedEdgeState,
+  EvaluatedFrame,
+  EvaluatedNodeState,
+  EvaluatedToken,
+  FlowSpec,
+  LayoutKind,
+  LayoutSpec,
+  LogCellsWidgetSpec,
+  MeterRowPatch,
+  MeterRowSpec,
+  MeterTableSpec,
+  NodeKind,
+  NodeSpec,
+  NodeWidgetSpec,
+  PortSide,
+  SceneSpec,
+  SlotsWidgetSpec,
+  StageMode,
+  StatusWidgetSpec,
+  StepSpec,
+  TimerWidgetSpec,
+  TokenKind,
+  Tone,
+  ValidationIssue,
+  ValidationResult,
+  WidgetPatch,
+  ZoneSpec,
+} from './ir/types';
+export { isBoundaryAnchor, validateScene } from './ir/validate';
+export { buildSceneJsonSchema } from './ir/schema';
 
-export { h, g, render, type VNode, type Props, type Child } from "./core/h";
-export * from "./core/geom";
+// Geometry & VDOM Primitives
 export {
-  SceneRunner,
-  defineScene,
-  type SceneDef,
-  type Step,
-  type Frame,
-  type ParamDef,
-  type Params,
-} from "./core/scene";
-export { mount, type Stage, type StageOptions } from "./core/stage";
+  applyEase,
+  arrowHeadPoints,
+  clamp,
+  crowFootPath,
+  curvePath,
+  dist,
+  easeInOut,
+  easeOut,
+  headedPath,
+  hexPoints,
+  lerp,
+  orthoPath,
+  r1,
+  rng,
+  selfLoopPath,
+  straightPath,
+  type Point,
+  type RoutePath,
+} from './primitives/geometry';
+export { monoWidth, pillWidth, serifWidth } from './primitives/measure';
+export { patchSVG, renderToString, svgEl, type VAttrValue, type VChild, type VNode } from './primitives/vdom';
+export { renderSceneSVG, type RenderCallbacks } from './primitives/renderer';
+
+// Layout Solver
 export {
-  applyTheme,
-  clearTheme,
-  briefsTheme,
-  slateTheme,
-  themes,
-  type Theme,
-  type ThemeOverrides,
-  type ThemeName,
-} from "./core/theme";
-export * from "./primitives";
+  layoutScene,
+  type EdgeLayout,
+  type NodeLayout,
+  type Rect,
+  type SceneLayout,
+  type ZoneLayout,
+} from './layout/solver';
+
+// Deterministic Timeline & Hierarchy
+export {
+  compileSchedule,
+  evaluateScene,
+  evaluateSettled,
+  stepStartT,
+  type StepTiming,
+  type TimelineSchedule,
+} from './timeline/evaluate';
+export { SceneClock, type ClockOptions } from './timeline/clock';
+export { ScopeStack, type ScopeEntry } from './hierarchy/stack';
+
+// Authoring: Fluent Builder & Composable Archetypes
+export { scene, SceneBuilder } from './builder/scene';
+export {
+  ARCHETYPES,
+  cacheBranch,
+  drilldownSystem,
+  durableLog,
+  enforcementLayers,
+  entityModel,
+  loadMeters,
+  processStrip,
+  queueWorker,
+  requestResponse,
+  retryLoop,
+  waitingTimeout,
+  type ArchetypeName,
+} from './archetypes/index';
+
+// Runtime & Themes
+export { mountDioram, type MountOptions, type StageController, type StageState } from './runtime/mount';
+export { renderStaticSVG, type StaticRenderOptions } from './runtime/static';
+export { getDioramTheme, setDioramTheme, type DioramTheme } from './tokens/theme';
