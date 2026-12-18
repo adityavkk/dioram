@@ -21,14 +21,15 @@ export function attachCueDeck(root: Document | HTMLElement = document, opts: Cue
 
   const syncSlide = (slide: Element) => {
     const isActive = slide.classList.contains('is-active');
-    const isSettled = isStill || slide.classList.contains('is-settled');
+    const isOverview = Boolean(slide.closest('.ov-thumb, .ov-grid, dialog'));
+    const isStatic = isStill || isOverview;
     const diagrams = Array.from(slide.querySelectorAll('dioram-scene')) as DioramSceneElement[];
 
     for (const el of diagrams) {
       const stage = el.stage;
       if (!stage) continue;
 
-      if (isSettled) {
+      if (isStatic) {
         stage.setMode('static');
         continue;
       }
@@ -41,7 +42,7 @@ export function attachCueDeck(root: Document | HTMLElement = document, opts: Cue
       if (syncFragments && el.hasAttribute('data-cue-fragments')) {
         const revealed = slide.querySelectorAll('.fragment:not(.is-pending)').length;
         stage.setMode('paused');
-        stage.seekStep(revealed);
+        stage.seekStep(revealed, 0.54);
       } else if (el.getAttribute('mode') !== 'paused' && el.getAttribute('mode') !== 'static') {
         stage.setMode('play');
       }
@@ -69,5 +70,30 @@ export function attachCueDeck(root: Document | HTMLElement = document, opts: Cue
     });
   }
 
-  return () => observer.disconnect();
+  // Capture Escape to zoom out of nested Dioram subgraphs on the active slide before Cue handles Esc.
+  const onKeyDown = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Escape') return;
+    const active = root.querySelector('.slide.is-active');
+    if (!active) return;
+    const diagrams = Array.from(active.querySelectorAll('dioram-scene')) as DioramSceneElement[];
+    for (const el of diagrams) {
+      const st = el.stage;
+      if (st && st.getState().depth > 0) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        st.pop();
+        return;
+      }
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', onKeyDown, true);
+  }
+
+  return () => {
+    observer.disconnect();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('keydown', onKeyDown, true);
+    }
+  };
 }

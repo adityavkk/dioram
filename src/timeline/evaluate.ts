@@ -289,12 +289,12 @@ export function evaluateSettled(spec: SceneSpec): EvaluatedFrame {
 }
 
 /**
- * Maps a step index to its normalized timeline start (plus tiny epsilon to land inside step).
+ * Maps a step index to its normalized timeline position (defaulting just inside the step start).
  */
-export function stepStartT(spec: SceneSpec, stepIndex: number): number {
+export function stepStartT(spec: SceneSpec, stepIndex: number, localFrac = 0.001): number {
   const schedule = compileSchedule(spec);
   if (schedule.steps.length === 0) return 0;
   const idx = clamp(stepIndex, 0, schedule.steps.length - 1);
   const st = schedule.steps[idx]!;
-  return clamp(st.startT + 0.0005, 0, 1);
+  return clamp(lerp(st.startT, st.endT, clamp(localFrac, 0.001, 0.999)), 0, 1);
 }

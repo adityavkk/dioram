@@ -37,7 +37,7 @@ export interface StageController {
   pause(): void;
   toggle(): void;
   seek(t: number): void;
-  seekStep(index: number): void;
+  seekStep(index: number, localFrac?: number): void;
   nextStep(): void;
   prevStep(): void;
   drillInto(nodeId: string): boolean;
@@ -397,6 +397,10 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
     }
   };
 
+  const onRingClick = (ev: MouseEvent) => {
+    ev.stopPropagation();
+  };
+  ringBtn.addEventListener('click', onRingClick);
   ringBtn.addEventListener('pointerdown', onRingPointerDown);
   ringBtn.addEventListener('pointermove', onRingPointerMove);
   ringBtn.addEventListener('pointerup', finishRingPointer);
@@ -602,8 +606,8 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
     seek(t: number) {
       clock.seek(t);
     },
-    seekStep(index: number) {
-      clock.seekStep(index);
+    seekStep(index: number, localFrac?: number) {
+      clock.seekStep(index, localFrac);
     },
     nextStep,
     prevStep,
@@ -652,6 +656,7 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
         window.removeEventListener('beforeprint', onBeforePrint);
       }
       stage.removeEventListener('keydown', onKeyDown);
+      ringBtn.removeEventListener('click', onRingClick);
       ringBtn.removeEventListener('pointerdown', onRingPointerDown);
       ringBtn.removeEventListener('pointermove', onRingPointerMove);
       ringBtn.removeEventListener('pointerup', finishRingPointer);

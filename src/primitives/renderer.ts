@@ -411,11 +411,15 @@ function renderNode(node: NodeLayout, frame: EvaluatedFrame, callbacks?: RenderC
     attrs['aria-label'] = `Inspect ${node.spec.label}`;
     if (callbacks?.onDrillDown) {
       const drill = callbacks.onDrillDown;
-      attrs.onClick = () => drill(node.spec.id);
+      attrs.onClick = (ev: Event) => {
+        ev.stopPropagation();
+        drill(node.spec.id);
+      };
       attrs.onKeydown = (ev: Event) => {
         const ke = ev as KeyboardEvent;
         if (ke.key === 'Enter' || ke.key === ' ') {
           ke.preventDefault();
+          ke.stopPropagation();
           drill(node.spec.id);
         }
       };

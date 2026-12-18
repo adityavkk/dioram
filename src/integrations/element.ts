@@ -104,15 +104,16 @@ export class DioramSceneElement extends HTMLElement {
       this.appendChild(this.hostEl);
     }
 
-    const modeAttr = this.getAttribute('mode') as StageMode | null;
-    const controlsAttr = this.getAttribute('controls') as ControlsMode | null;
+    const inOverview = Boolean(this.closest('.ov-thumb, .ov-grid, dialog'));
+    const modeAttr = inOverview ? 'static' : ((this.getAttribute('mode') as StageMode | null) ?? 'play');
+    const controlsAttr = inOverview ? 'none' : ((this.getAttribute('controls') as ControlsMode | null) ?? 'ring');
     const themeAttr = this.getAttribute('theme') as DioramTheme | null;
     const frameless = this.hasAttribute('frameless') && this.getAttribute('frameless') !== 'false';
     const loop = this.getAttribute('loop') !== 'false';
 
     this.controller = mountDioram(this.hostEl, spec, {
-      mode: modeAttr ?? 'play',
-      controls: controlsAttr ?? 'ring',
+      mode: modeAttr,
+      controls: controlsAttr,
       theme: themeAttr ?? undefined,
       frameless,
       loop,

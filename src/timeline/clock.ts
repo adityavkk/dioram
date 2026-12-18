@@ -77,8 +77,8 @@ export class SceneClock {
     this.onTick(this.t);
   }
 
-  seekStep(index: number): void {
-    this.seek(stepStartT(this.spec, index));
+  seekStep(index: number, localFrac = 0.001): void {
+    this.seek(stepStartT(this.spec, index, localFrac));
   }
 
   reset(): void {

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dioram × Cue — Living Systems on Stage</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="description" content="Sample Cue presentation deck with live interactive Dioram system diagrams." />
+    <link rel="stylesheet" href="./kit/tokens.css" />
+    <link rel="stylesheet" href="./kit/deck.css" />
+    <link rel="stylesheet" href="./kit/diagrams.css" />
+    <style>
+      .dio-slide-slot {
+        margin-top: clamp(0.6rem, 1.8cqh, 1.25rem);
+        width: 100%;
+      }
+
+      .dio-slide-slot .dio-stage {
+        padding: clamp(1rem, 2.2cqh, 1.5rem) clamp(1.1rem, 2.4cqw, 1.8rem);
+      }
+
+      .dio-slide-slot .dio-svg {
+        max-height: max(220px, 50cqh);
+      }
+
+      .dio-pair {
+        margin-top: clamp(0.6rem, 1.8cqh, 1.25rem);
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(1rem, 2.2cqw, 1.75rem);
+        align-items: stretch;
+      }
+
+      .dio-pair > dioram-scene,
+      .dio-pair .dio-element-host,
+      .dio-pair .dio-stage {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .dio-pair .dio-stage {
+        flex: 1 1 auto;
+        justify-content: space-between;
+        padding: clamp(0.9rem, 1.8cqh, 1.25rem) clamp(1rem, 2cqw, 1.4rem);
+      }
+
+      .dio-pair .dio-viewport {
+        margin: auto 0;
+      }
+
+      .dio-pair .dio-svg {
+        max-height: max(180px, 42cqh);
+      }
+
+      .dio-code-block {
+        margin: 0.75rem 0 0;
+        padding: 0.9rem 1.1rem;
+        border: 1px solid var(--rule);
+        border-radius: 5px;
+        background: var(--paper-2);
+        font-family: var(--font-mono);
+        font-size: clamp(0.72rem, 0.62rem + 0.25cqw, 0.88rem);
+        line-height: 1.55;
+        color: var(--ink);
+        overflow-x: auto;
+      }
+
+      @container stage (max-width: 900px) {
+        .dio-pair {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck" id="deck" data-deck-id="dioram-cue-sample" aria-live="polite">
+      <!-- Slide 1: Cover Spread -->
+      <section
+        class="slide is-wide is-active"
+        data-hide-progress
+        data-chapter="none"
+        data-part="Opening"
+        data-title="Living Systems on Stage"
+        data-notes="Welcome. Every diagram in this deck is a live Dioram figure mounted directly inside Cue. Press Right Arrow or Space to advance, click double-bordered boxes on stage to zoom inside, drag any radial ring horizontally to scrub, press o for Overview, w for Presenter Console, and t to flip dark or light paper."
+      >
+        <div class="z-main">
+          <h1><span class="h1-line">Living Systems</span> <span class="h1-line">on Stage</span></h1>
+          <p class="dek">Interactive Dioram figures sharing Longhand typography, tokens, and stage sync inside Cue.</p>
+          <hr class="title-rule" />
+          <p class="title-meta"><strong>Dioram × Cue Sample Deck</strong><br />Zero-dependency SVG primitives · Recursive FLIP zoom · Settled print frames</p>
+        </div>
+      </section>
+
+      <!-- Slide 2: Interactive 2-Level Semantic Drill-Down -->
+      <section
+        class="slide is-wide"
+        data-chapter="Semantic Zoom"
+        data-part="Zoom"
+        data-title="Inspect nested architecture without leaving the slide"
+        data-notes="Click Router right on the slide to FLIP-zoom one level deep, then click Rules to go two levels deep with concentric ancestor borders. Press Esc or click a breadcrumb to zoom back out without advancing the slide. Drag the top-right radial ring horizontally to scrub."
+      >
+        <div class="z-main">
+          <h2>Inspect nested architecture without leaving the slide</h2>
+          <div class="dio-slide-slot">
+            <dioram-scene archetype="drilldown-system" controls="ring"></dioram-scene>
+          </div>
+          <p class="punchline">Click Router, then Rules on stage. Press Esc or a breadcrumb to return.</p>
+        </div>
+      </section>
+
+      <!-- Slide 3: Cue Click-Fragment Synced Policy Gate -->
+      <section
+        class="slide is-wide"
+        data-chapter="Stage Sync"
+        data-part="Fragments"
+        data-title="Bind Cue slide clicks directly to diagram steps"
+        data-notes="This figure uses data-cue-fragments. On arrival, step 0 shows an out-of-policy $95.00 tool call blocked at the Policy Wall in fault red. Press Right Arrow or Space once to reveal fragment 1 and advance the diagram to step 1 ($12.00 allowed into the Sandbox). You can also click Policy Wall to inspect the deterministic gate inside."
+      >
+        <div class="z-main">
+          <span class="fragment f1"></span>
+          <h2>Bind Cue slide clicks directly to diagram steps</h2>
+          <div class="dio-slide-slot">
+            <dioram-scene archetype="enforcement-layers" controls="bar" data-cue-fragments></dioram-scene>
+          </div>
+          <p class="punchline">Click next to switch from blocked ($95.00) to allowed ($12.00), or click Policy Wall to inspect inside.</p>
+        </div>
+      </section>
+
+      <!-- Slide 4: Two-Up Stateful System Widgets -->
+      <section
+        class="slide is-wide"
+        data-chapter="Primitives"
+        data-part="Widgets"
+        data-title="Compose queues, timers, and tokens from plain JSON"
+        data-notes="Left: a bounded SlotBuffer whose 13px rounded squares match traveling pulse tokens 1:1. Right: an inline deadline timer with equalized sibling boxes and fault-red timeout state. Both inherit Cue's Longhand theme automatically when you press t."
+      >
+        <div class="z-main">
+          <h2>Compose queues, timers, and tokens from plain JSON</h2>
+          <div class="dio-pair">
+            <dioram-scene archetype="queue-worker" controls="ring"></dioram-scene>
+            <dioram-scene archetype="waiting-timeout" controls="ring"></dioram-scene>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 5: Inline JSON Custom Diagram + Hairline Load Table -->
+      <section
+        class="slide is-wide"
+        data-chapter="Primitives"
+        data-part="Telemetry"
+        data-title="Pair inline JSON graphs with live telemetry tables"
+        data-notes="Left is a custom inline SceneSpec authored directly in HTML with zero pixel coordinates (conditional branch + upright Key A pill). Right is a borderless hairline load meter table driven by the same deterministic timeline."
+      >
+        <div class="z-main">
+          <h2>Pair inline JSON graphs with live telemetry tables</h2>
+          <div class="dio-pair">
+            <dioram-scene controls="ring">
+              <script type="application/json">
+                {
+                  "id": "inline-cache",
+                  "title": "Inline JSON cache check",
+                  "layout": { "kind": "branch", "dir": "TB", "gapX": 82, "gapY": 54 },
+                  "nodes": [
+                    { "id": "req", "label": "Request", "rank": 0, "lane": 0 },
+                    { "id": "hit", "label": "Cached?", "kind": "diamond", "rank": 1, "lane": 0 },
+                    { "id": "mem", "label": "Edge Cache", "rank": 2, "lane": 0 },
+                    { "id": "db", "label": "Origin DB", "rank": 1, "lane": 1 }
+                  ],
+                  "edges": [
+                    { "id": "e1", "from": "req", "to": "hit", "label": "look up", "labelSide": "right" },
+                    { "id": "e2", "from": "hit", "to": "mem", "label": "yes", "labelSide": "right", "fromPort": "bottom", "toPort": "top" },
+                    { "id": "e3", "from": "hit", "to": "db", "label": "no", "labelSide": "above", "fromPort": "right", "toPort": "left" }
+                  ],
+                  "steps": [
+                    {
+                      "id": "warm",
+                      "duration": 2500,
+                      "narrative": "Warm keys stay at the edge with zero origin round-trips.",
+                      "nodes": { "hit": { "tone": "accent" }, "mem": { "state": "active", "tone": "accent" }, "db": { "state": "dim" } },
+                      "edges": { "e1": { "tone": "accent", "state": "active" }, "e2": { "tone": "accent", "state": "active" }, "e3": { "state": "dim" } },
+                      "flows": [
+                        { "edge": "e1", "token": "pill", "label": "Key A", "start": 0.05, "end": 0.45 },
+                        { "edge": "e2", "token": "pill", "label": "Key A", "start": 0.5, "end": 0.94, "tone": "accent" }
+                      ]
+                    },
+                    {
+                      "id": "cold",
+                      "duration": 2500,
+                      "narrative": "Cold keys fall through to the origin database.",
+                      "nodes": { "hit": { "tone": "accent" }, "db": { "state": "active", "tone": "accent" }, "mem": { "state": "dim" } },
+                      "edges": { "e1": { "tone": "accent", "state": "active" }, "e3": { "tone": "accent", "state": "active" }, "e2": { "state": "dim" } },
+                      "flows": [
+                        { "edge": "e1", "token": "pill", "label": "Key B", "start": 0.05, "end": 0.45 },
+                        { "edge": "e3", "token": "pill", "label": "Key B", "start": 0.5, "end": 0.94, "tone": "series3" }
+                      ]
+                    }
+                  ],
+                  "settledStep": 0,
+                  "settledProgress": 0.72
+                }
+              </script>
+            </dioram-scene>
+            <dioram-scene archetype="load-meters" controls="ring"></dioram-scene>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 6: Three-Line Integration & Settled-Frame Invariant -->
+      <section
+        class="slide"
+        data-chapter="Integration"
+        data-part="Closing"
+        data-title="Three lines to wire Dioram into any Cue deck"
+        data-notes="Wrap up cleanly. Highlight that Dioram pauses off-slide automatically, renders static settled frames in Cue's Overview grid (press o) and PDF print, flips light/dark paper on t, and also ships a zero-JS SSR <Dioram /> component for Cue Astro MDX decks."
+      >
+        <div class="z-main s0">
+          <h2 class="a-rise" style="--d:0.05s">Three lines to wire Dioram into any Cue deck</h2>
+          <pre class="dio-code-block a-rise" style="--d:0.15s">&lt;script src="./kit/dioram.standalone.js"&gt;&lt;/script&gt;
+
+&lt;dioram-scene archetype="drilldown-system" controls="ring"&gt;&lt;/dioram-scene&gt;
+
+&lt;script&gt;Dioram.attachCueDeck();&lt;/script&gt;</pre>
+          <ul class="ledger-list is-primary a-rise" style="--d:0.26s">
+            <li>Off-slide diagrams pause automatically and resume when active.</li>
+            <li>Overview thumbnails (<code>o</code>), <code>?still</code>, and PDF print lock settled frames.</li>
+            <li>Pressing <code>t</code> flips light and dark mineral-stone paper in unison.</li>
+            <li>For Cue Astro MDX decks, drop in <code>&lt;Dioram scene={spec} /&gt;</code> with build-time SSR SVG.</li>
+          </ul>
+        </div>
+        <aside class="z-margin s0">
+          <p class="a-fade" style="--d:0.34s"><strong>Try live on stage.</strong> Press <code>l</code> for Laser, <code>d</code> for Pen over any diagram, <code>o</code> for Overview, or <code>w</code> for Presenter Console.</p>
+          <p class="margin-fn a-fade" style="--d:0.44s">All 11 archetypes and the JSON playground live in <code>adityavkk/dioram</code>.</p>
+        </aside>
+      </section>
+    </main>
+
+    <script src="./kit/deck.js"></script>
+    <script src="./kit/dioram.standalone.js"></script>
+    <script>
+      if (window.Dioram && typeof window.Dioram.attachCueDeck === 'function') {
+        window.Dioram.attachCueDeck(document);
+      }
+    </script>
+  </body>
+</html>
