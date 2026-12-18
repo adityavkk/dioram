@@ -1,6 +1,7 @@
 /**
  * Canonical Dioram Scene Intermediate Representation (IR).
  * Purely JSON-serializable, layout-decoupled, time-deterministic, and recursively composable.
+ * Supports flow graphs, formal UML/MSC sequence diagrams, Harel statecharts, and guided clicker tours.
  */
 
 export type Tone = 'neutral' | 'muted' | 'accent' | 'alert' | 'series3' | 'series4';
@@ -16,7 +17,10 @@ export type NodeKind =
   | 'system'
   | 'doc'
   | 'sandbox'
-  | 'log';
+  | 'log'
+  | 'state'
+  | 'initial'
+  | 'final';
 
 export type PortSide = 'top' | 'right' | 'bottom' | 'left';
 
@@ -32,7 +36,7 @@ export type BoundaryAnchor =
 
 export type EdgeKind = 'directed' | 'bidirectional' | 'undirected' | 'loop';
 
-export type EdgeRoute = 'straight' | 'ortho' | 'curve' | 'loop';
+export type EdgeRoute = 'straight' | 'ortho' | 'curve' | 'arc' | 'loop';
 
 export type CrowKind = 'one' | 'many' | 'zmany' | 'zone';
 
@@ -42,7 +46,7 @@ export type StageMode = 'play' | 'paused' | 'static';
 
 export type ControlsMode = 'ring' | 'bar' | 'none';
 
-export type LayoutKind = 'row' | 'column' | 'branch' | 'grid' | 'table' | 'manual';
+export type LayoutKind = 'row' | 'column' | 'branch' | 'grid' | 'table' | 'sequence' | 'manual';
 
 export interface SlotsWidgetSpec {
   kind: 'slots';
@@ -101,6 +105,84 @@ export interface MeterTableSpec {
   rows: MeterRowSpec[];
 }
 
+// ── Formal Sequence Diagram IR ────────────────────────────────────────────────
+
+export type SequenceFragmentKind = 'alt' | 'opt' | 'loop' | 'par' | 'critical';
+
+export interface SequenceParticipantSpec {
+  id: string;
+  label: string;
+  sublabel?: string;
+  kind?: 'box' | 'composite' | 'person' | 'agent' | 'system' | 'log';
+  tone?: Tone;
+  /** Optional nested scene (e.g., a Harel Statechart or internal pipeline) opened on click! */
+  subgraph?: SceneSpec;
+}
+
+export interface SequenceMessageSpec {
+  id: string;
+  from: string;
+  to: string;
+  label: string;
+  /** Optional traveling pill label (defaults to square pulse if omitted). */
+  payload?: string;
+  mono?: boolean;
+  kind?: 'sync' | 'async' | 'reply' | 'self';
+  dashed?: boolean;
+  tone?: Tone;
+  /** Optional explicit row index (0-based). Messages sharing a row execute in parallel. */
+  row?: number;
+  /** Optional quiet side note rendered in the right margin on this row. */
+  note?: string;
+}
+
+export interface SequenceFragmentSpec {
+  id: string;
+  kind: SequenceFragmentKind;
+  label: string;
+  /** Inclusive 0-based message row span. */
+  fromRow: number;
+  toRow: number;
+  /** Optional row index where an 'else' dashed divider appears (for 'alt'). */
+  elseRow?: number;
+  elseLabel?: string;
+  /** Subset of participants enclosed (defaults to all participants). */
+  participants?: string[];
+}
+
+export interface SequenceActivationSpec {
+  participant: string;
+  fromRow: number;
+  toRow: number;
+  tone?: Tone;
+}
+
+export interface SequenceSpec {
+  participants: SequenceParticipantSpec[];
+  messages: SequenceMessageSpec[];
+  fragments?: SequenceFragmentSpec[];
+  activations?: SequenceActivationSpec[];
+  rowHeight?: number;
+  colGap?: number;
+}
+
+// ── Guided Clicker Tour ───────────────────────────────────────────────────────
+
+export interface TourStop {
+  /** Hierarchy path of composite node IDs ([] = root, ['router'] = level 1, ['router', 'rules'] = level 2). */
+  path: string[];
+  /** Optional step index within the target scope. */
+  step?: number;
+  /** Normalized progress within the step when paused/locked by clicker (default 0.55). */
+  progress?: number;
+  /** Whether the local timeline should keep playing at this tour stop (default true). */
+  play?: boolean;
+  /** Optional narrative override for this tour stop. */
+  narrative?: string;
+}
+
+// ── Core Graph IR ─────────────────────────────────────────────────────────────
+
 export interface NodeSpec {
   id: string;
   label: string;
@@ -110,6 +192,8 @@ export interface NodeSpec {
   state?: ElementState;
   /** Solid or outlined hex for 'agent' kind. */
   variant?: 'solid' | 'outline';
+  /** Internal Harel state actions shown under a divider hairline (e.g. 'entry / start timer'). */
+  actions?: string[];
   /** Embedded live widget rendered inside the node. */
   widget?: NodeWidgetSpec;
   /** Optional explicit size override in SVG units. */
@@ -136,14 +220,20 @@ export interface EdgeSpec {
   fromPort?: PortSide;
   toPort?: PortSide;
   label?: string;
+  /** Optional guard expression rendered quietly in brackets (e.g. 'count < 3') for statecharts. */
+  guard?: string;
+  /** Optional transition action rendered in Go Mono (e.g. 'reset()') for statecharts. */
+  action?: string;
   labelSide?: 'above' | 'below' | 'right' | 'left';
   kind?: EdgeKind;
   route?: EdgeRoute;
+  /** Signed perpendicular bow in SVG units for 'arc' edges (separates bidirectional state transitions). */
+  bow?: number;
   tone?: Tone;
   state?: ElementState;
   dashed?: boolean;
   /** For 'loop' edges: which side of the node the arch mounts on. */
-  loopSide?: 'top' | 'bottom';
+  loopSide?: 'top' | 'bottom' | 'right' | 'left';
   /** Optional ER crow's-foot cardinality ends. */
   crowFrom?: CrowKind;
   crowTo?: CrowKind;
@@ -153,7 +243,7 @@ export interface ZoneSpec {
   id: string;
   label?: string;
   members: string[];
-  variant?: 'dashed' | 'solid' | 'wall' | 'muted';
+  variant?: 'dashed' | 'solid' | 'wall' | 'muted' | 'superstate';
   pad?: number;
 }
 
@@ -173,6 +263,8 @@ export interface LayoutSpec {
   width?: number;
   /** Standalone meter table specification when layout.kind === 'table'. */
   table?: MeterTableSpec;
+  /** Formal sequence diagram specification when layout.kind === 'sequence'. */
+  sequence?: SequenceSpec;
 }
 
 export interface FlowSpec {
@@ -223,6 +315,8 @@ export interface StepSpec {
   widgets?: Record<string, WidgetPatch>;
   /** Per-row meter table targets when layout.kind === 'table'. */
   meters?: Record<string, MeterRowPatch>;
+  /** For sequence diagrams: active causal row horizon (rows > activeRow dim quietly during playback). */
+  activeRow?: number;
 }
 
 export interface SceneSpec {
@@ -234,6 +328,8 @@ export interface SceneSpec {
   edges?: EdgeSpec[];
   zones?: ZoneSpec[];
   steps?: StepSpec[];
+  /** Optional guided clicker camera tour (zoom in, step, zoom out with Next/Prev clicker buttons). */
+  tour?: TourStop[];
   /** Index of the settled frame for static/print/reduced-motion (defaults to last step). */
   settledStep?: number;
   /** Normalized progress within settledStep for static rendering (default 1). */
@@ -281,6 +377,9 @@ export interface EvaluatedFrame {
   edges: Record<string, EvaluatedEdgeState>;
   tokens: EvaluatedToken[];
   table?: MeterTableSpec;
+  /** Sequence diagram active causal row horizon (undefined = all rows settled/visible). */
+  activeRow?: number;
+  settled?: boolean;
 }
 
 export interface ValidationIssue {

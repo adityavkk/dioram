@@ -5,6 +5,7 @@ import type {
   NodeSpec,
   SceneSpec,
   StepSpec,
+  TourStop,
   ZoneSpec,
 } from '../ir/types';
 
@@ -74,6 +75,11 @@ export class SceneBuilder {
   settled(stepIndex: number, progress = 0.55): this {
     this.spec.settledStep = stepIndex;
     this.spec.settledProgress = progress;
+    return this;
+  }
+
+  tour(stops: TourStop[]): this {
+    this.spec.tour = stops;
     return this;
   }
 

@@ -116,7 +116,7 @@ export function evaluateScene(spec: SceneSpec, normalizedT: number): EvaluatedFr
   const t = clamp(normalizedT, 0, 1);
   const schedule = compileSchedule(spec);
 
-  // Initialize base states from spec defaults
+  // Initialize base states from spec defaults (graph nodes + sequence participants)
   const nodes: Record<string, EvaluatedNodeState> = {};
   for (const n of spec.nodes ?? []) {
     nodes[n.id] = {
@@ -126,6 +126,13 @@ export function evaluateScene(spec: SceneSpec, normalizedT: number): EvaluatedFr
       widget: cloneWidget(n.widget),
     };
   }
+  for (const p of spec.layout.sequence?.participants ?? []) {
+    nodes[p.id] = {
+      tone: p.tone ?? 'neutral',
+      state: 'idle',
+      sublabel: p.sublabel,
+    };
+  }
 
   const edges: Record<string, EvaluatedEdgeState> = {};
   for (const e of spec.edges ?? []) {
@@ -133,6 +140,13 @@ export function evaluateScene(spec: SceneSpec, normalizedT: number): EvaluatedFr
       tone: e.tone ?? 'neutral',
       state: e.state ?? 'idle',
       dashed: Boolean(e.dashed),
+    };
+  }
+  for (const m of spec.layout.sequence?.messages ?? []) {
+    edges[m.id] = {
+      tone: m.tone ?? 'neutral',
+      state: 'idle',
+      dashed: Boolean(m.dashed || m.kind === 'reply'),
     };
   }
 
@@ -272,6 +286,8 @@ export function evaluateScene(spec: SceneSpec, normalizedT: number): EvaluatedFr
     edges,
     tokens,
     table,
+    activeRow: step.activeRow,
+    settled: false,
   };
 }
 
@@ -280,12 +296,13 @@ export function evaluateScene(spec: SceneSpec, normalizedT: number): EvaluatedFr
  */
 export function evaluateSettled(spec: SceneSpec): EvaluatedFrame {
   const schedule = compileSchedule(spec);
-  if (schedule.steps.length === 0) return evaluateScene(spec, 1);
+  if (schedule.steps.length === 0) return { ...evaluateScene(spec, 1), settled: true };
   const idx = clamp(spec.settledStep ?? schedule.steps.length - 1, 0, schedule.steps.length - 1);
   const st = schedule.steps[idx]!;
   const frac = clamp(spec.settledProgress ?? 0.55, 0, 1);
   const t = lerp(st.startT, st.endT, frac);
-  return evaluateScene(spec, t);
+  // Settled frame shows the complete sequence diagram (activeRow undefined = no dimmed future rows)
+  return { ...evaluateScene(spec, t), activeRow: undefined, settled: true };
 }
 
 /**

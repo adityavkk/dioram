@@ -3,9 +3,14 @@ import type {
   MeterTableSpec,
   NodeWidgetSpec,
   SceneSpec,
-  Tone,
 } from '../ir/types';
-import type { EdgeLayout, NodeLayout, Rect, SceneLayout } from '../layout/solver';
+import type {
+  EdgeLayout,
+  NodeLayout,
+  Rect,
+  SceneLayout,
+  SequenceLayoutData,
+} from '../layout/solver';
 import {
   arrowHeadPoints,
   clamp,
@@ -14,11 +19,13 @@ import {
   lerp,
   r1,
 } from './geometry';
-import { pillWidth, serifWidth } from './measure';
+import { monoWidth, pillWidth, serifWidth } from './measure';
 import { svgEl, type VChild, type VNode } from './vdom';
 
 export interface RenderCallbacks {
   onDrillDown?: (nodeId: string) => void;
+  onStepOut?: () => void;
+  parentLabel?: string;
 }
 
 function renderMeterTable(table: MeterTableSpec, rect: Rect): VNode {
@@ -112,6 +119,80 @@ function renderMeterTable(table: MeterTableSpec, rect: Rect): VNode {
   });
 
   return svgEl('g', { class: 'dio-meter-table' }, children, 'meter-table');
+}
+
+function renderSequenceBackdrop(seq: SequenceLayoutData): VNode {
+  const children: VChild[] = [];
+
+  // Combined UML/MSC fragments (alt, opt, loop, par, critical)
+  for (const frag of seq.fragments) {
+    const { x, y, w, h } = frag.rect;
+    const op = frag.spec.kind;
+    const tabW = Math.max(44, monoWidth(op, 11.5) + 22);
+    const tabH = 21;
+    // Classic notched pentagon operator tab
+    const tabPath = `M${r1(x)},${r1(y)} H${r1(x + tabW)} V${r1(y + tabH - 6)} L${r1(x + tabW - 6)},${r1(y + tabH)} H${r1(x)} Z`;
+
+    const fChildren: VChild[] = [
+      svgEl('rect', { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: 4, class: 'dio-seq-frag' }, [], 'box'),
+      svgEl('path', { d: tabPath, class: 'dio-seq-frag-tab' }, [], 'tab'),
+      svgEl('text', { x: r1(x + 9), y: r1(y + 14.5), class: 't-seq-op' }, [op], 'op'),
+      svgEl('text', { x: r1(x + tabW + 10), y: r1(y + 14.5), class: 't-seq-cond' }, [`[${frag.spec.label}]`], 'cond'),
+    ];
+
+    if (frag.elseY !== undefined) {
+      fChildren.push(
+        svgEl(
+          'line',
+          { x1: r1(x), y1: r1(frag.elseY), x2: r1(x + w), y2: r1(frag.elseY), class: 'dio-seq-frag-else' },
+          [],
+          'else-line',
+        ),
+      );
+      if (frag.spec.elseLabel) {
+        fChildren.push(
+          svgEl('text', { x: r1(x + 12), y: r1(frag.elseY + 15), class: 't-seq-cond' }, [`[${frag.spec.elseLabel}]`], 'else-lbl'),
+        );
+      }
+    }
+
+    children.push(svgEl('g', { class: 'dio-seq-fragment' }, fChildren, `frag:${frag.spec.id}`));
+  }
+
+  // Lifelines
+  for (const ll of seq.lifelines) {
+    children.push(
+      svgEl(
+        'line',
+        { x1: r1(ll.x), y1: r1(ll.y1), x2: r1(ll.x), y2: r1(ll.y2), class: 'dio-lifeline' },
+        [],
+        `ll:${ll.participantId}`,
+      ),
+    );
+  }
+
+  // Activation bars
+  for (let i = 0; i < seq.activations.length; i++) {
+    const a = seq.activations[i]!;
+    children.push(
+      svgEl(
+        'rect',
+        {
+          x: r1(a.x),
+          y: r1(a.y),
+          width: r1(a.w),
+          height: r1(a.h),
+          rx: 2,
+          class: 'dio-activation',
+          'data-tone': a.tone,
+        },
+        [],
+        `act:${a.participantId}:${i}`,
+      ),
+    );
+  }
+
+  return svgEl('g', { class: 'dio-layer-sequence' }, children, 'layer-sequence');
 }
 
 function renderWidgetInsideNode(node: NodeLayout, widget: NodeWidgetSpec): VChild[] {
@@ -290,12 +371,34 @@ function renderNode(node: NodeLayout, frame: EvaluatedFrame, callbacks?: RenderC
   const { x, y, w, h, cx, cy } = node;
   const children: VChild[] = [];
 
-  if (node.isComposite) {
-    // Double-bordered clickable drill-down container
+  if (kind === 'initial') {
     children.push(
-      svgEl('rect', { x: r1(x - 4), y: r1(y - 4), width: r1(w + 8), height: r1(h + 8), rx: 5, class: 'dio-shape-outer' }, [], 'outer'),
-      svgEl('rect', { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: 3, class: 'dio-shape-inner' }, [], 'inner'),
+      svgEl('circle', { cx: r1(cx), cy: r1(cy), r: 7.5, class: 'dio-initial-dot' }, [], 'init-dot'),
     );
+    if (node.spec.label) {
+      children.push(
+        svgEl('text', { x: r1(cx), y: r1(y + h + 16), class: 't-note mid' }, [node.spec.label], 'lbl'),
+      );
+    }
+  } else if (kind === 'final') {
+    children.push(
+      svgEl('circle', { cx: r1(cx), cy: r1(cy), r: 11, class: 'dio-final-outer' }, [], 'fin-out'),
+      svgEl('circle', { cx: r1(cx), cy: r1(cy), r: 5.5, class: 'dio-final-inner' }, [], 'fin-in'),
+    );
+    if (node.spec.label) {
+      children.push(
+        svgEl('text', { x: r1(cx), y: r1(y + h + 16), class: 't-note mid' }, [node.spec.label], 'lbl'),
+      );
+    }
+  } else if (node.isComposite) {
+    const rxOuter = kind === 'state' ? 12 : 5;
+    const rxInner = kind === 'state' ? 9 : 3;
+    children.push(
+      svgEl('rect', { x: r1(x - 4), y: r1(y - 4), width: r1(w + 8), height: r1(h + 8), rx: rxOuter, class: 'dio-shape-outer' }, [], 'outer'),
+      svgEl('rect', { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: rxInner, class: 'dio-shape-inner' }, [], 'inner'),
+    );
+  } else if (kind === 'state') {
+    children.push(svgEl('rect', { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: 11, class: 'dio-shape' }, [], 'state'));
   } else if (kind === 'diamond') {
     const pts = `${r1(cx)},${r1(y)} ${r1(x + w)},${r1(cy)} ${r1(cx)},${r1(y + h)} ${r1(x)},${r1(cy)}`;
     children.push(svgEl('polygon', { points: pts, class: 'dio-shape' }, [], 'shape'));
@@ -306,7 +409,6 @@ function renderNode(node: NodeLayout, frame: EvaluatedFrame, callbacks?: RenderC
     const isSolid = node.spec.variant !== 'outline' && !isFault && (st.tone === 'accent' || st.state === 'active' || node.spec.variant === 'solid');
     const hexCls = isFault ? 'dio-agent-fault' : isSolid ? 'dio-agent-solid' : 'dio-agent-outline';
     const dotCls = isFault ? 'dio-agent-fault-dot' : isSolid ? 'dio-agent-solid-dot' : 'dio-agent-outline-dot';
-    // Opaque paper backing for clean border occlusion
     children.push(
       svgEl('rect', { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: 4, fill: 'var(--dio-paper)', stroke: 'none' }, [], 'bg'),
       svgEl('polygon', { points: hexPoints(cx, hexCy, r), class: hexCls }, [], 'hex'),
@@ -366,34 +468,48 @@ function renderNode(node: NodeLayout, frame: EvaluatedFrame, callbacks?: RenderC
   } else if (kind === 'sandbox') {
     children.push(svgEl('rect', { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: 5, class: 'dio-sandbox' }, [], 'sandbox'));
   } else {
-    // box or log
     children.push(svgEl('rect', { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: 4, class: 'dio-shape' }, [], 'box'));
   }
 
-  // Label positioning
-  const isIconNode = kind === 'agent' || kind === 'person' || kind === 'system' || kind === 'doc';
-  let labelY = cy + 6;
-  if (isIconNode) {
-    labelY = y + h - 14;
-  } else if (st.widget) {
-    if (st.widget.kind === 'timer') labelY = y + 34;
-    else if (st.widget.kind === 'logCells') labelY = y + h * 0.30;
-    else if (st.widget.kind === 'slots') labelY = y + h * 0.37;
-    else labelY = y + h * 0.39;
-  } else if (st.sublabel) {
-    labelY = cy - 4;
-  }
+  // Labels & internal Harel state actions / widgets (skip for initial/final already rendered above)
+  if (kind !== 'initial' && kind !== 'final') {
+    const isIconNode = kind === 'agent' || kind === 'person' || kind === 'system' || kind === 'doc';
+    const hasActions = Boolean(node.spec.actions?.length);
+    let labelY = cy + 6;
+    if (isIconNode) {
+      labelY = y + h - 14;
+    } else if (hasActions) {
+      labelY = y + 25;
+    } else if (st.widget) {
+      if (st.widget.kind === 'timer') labelY = y + 34;
+      else if (st.widget.kind === 'logCells') labelY = y + h * 0.30;
+      else if (st.widget.kind === 'slots') labelY = y + h * 0.37;
+      else labelY = y + h * 0.39;
+    } else if (st.sublabel) {
+      labelY = cy - 4;
+    }
 
-  children.push(svgEl('text', { x: r1(cx), y: r1(labelY), class: 't-name mid' }, [node.spec.label], 'lbl'));
+    children.push(svgEl('text', { x: r1(cx), y: r1(labelY), class: 't-name mid' }, [node.spec.label], 'lbl'));
 
-  if (st.sublabel && (!st.widget || st.widget.kind !== 'timer')) {
-    children.push(
-      svgEl('text', { x: r1(cx), y: r1(labelY + 20), class: 't-sub mid' }, [st.sublabel], 'sub'),
-    );
-  }
+    if (hasActions && node.spec.actions) {
+      const divY = y + 36;
+      children.push(
+        svgEl('line', { x1: r1(x + 6), y1: r1(divY), x2: r1(x + w - 6), y2: r1(divY), class: 'dio-state-divider' }, [], 'sdiv'),
+      );
+      node.spec.actions.forEach((act, idx) => {
+        children.push(
+          svgEl('text', { x: r1(x + 14), y: r1(divY + 17 + idx * 18), class: 't-state-action' }, [act], `act-${idx}`),
+        );
+      });
+    } else if (st.sublabel && (!st.widget || st.widget.kind !== 'timer')) {
+      children.push(
+        svgEl('text', { x: r1(cx), y: r1(labelY + 20), class: 't-sub mid' }, [st.sublabel], 'sub'),
+      );
+    }
 
-  if (st.widget) {
-    children.push(...renderWidgetInsideNode(node, st.widget));
+    if (st.widget) {
+      children.push(...renderWidgetInsideNode(node, st.widget));
+    }
   }
 
   const attrs: Record<string, string | number | boolean | ((ev: Event) => void) | undefined> = {
@@ -429,14 +545,23 @@ function renderNode(node: NodeLayout, frame: EvaluatedFrame, callbacks?: RenderC
   return svgEl('g', attrs, children, `node:${node.spec.id}`);
 }
 
-function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame): VNode {
-  const st = frame.edges[edge.spec.id] ?? {
+function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame, layoutWidth: number): VNode {
+  const baseSt = frame.edges[edge.spec.id] ?? {
     tone: edge.spec.tone ?? 'neutral',
     state: edge.spec.state ?? 'idle',
     dashed: Boolean(edge.spec.dashed),
   };
 
+  // Sequence diagram progressive causal horizon: future rows dim quietly during live playback
+  const isSeqFuture =
+    edge.seqRow !== undefined &&
+    frame.activeRow !== undefined &&
+    !frame.settled &&
+    edge.seqRow > frame.activeRow;
+
+  const st = isSeqFuture ? { ...baseSt, state: 'dim' as const } : baseSt;
   const kind = edge.spec.kind ?? (edge.isLoop ? 'loop' : 'directed');
+
   const children: VChild[] = [
     svgEl(
       'path',
@@ -452,9 +577,10 @@ function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame): VNode {
     ),
   ];
 
-  // Solid triangular arrowheads flush against target/source perimeter
-  if (!edge.isLoop && kind !== 'undirected') {
-    if (!edge.spec.crowTo) {
+  // Solid triangular arrowheads
+  if (kind !== 'undirected') {
+    const showEndArrow = !edge.spec.crowTo && (!edge.isLoop || edge.seqRow !== undefined || edge.spec.loopSide === 'right');
+    if (showEndArrow) {
       children.push(
         svgEl(
           'polygon',
@@ -486,7 +612,6 @@ function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame): VNode {
     }
   }
 
-  // Optional ER crow's-foot cardinality ends
   if (edge.spec.crowFrom) {
     children.push(
       svgEl(
@@ -514,8 +639,8 @@ function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame): VNode {
     );
   }
 
-  // Haloed edge label positioned cleanly off the token track
-  if (edge.spec.label) {
+  // Haloed label (supporting formal Harel event [guard] / action spans!)
+  if (edge.spec.label || edge.spec.guard || edge.spec.action) {
     const lp = edge.route.labelPoint(0.5);
     const angle = edge.route.angleAt(0.5);
     const isMostlyVertical = !edge.isLoop && Math.abs(Math.sin(angle)) > 0.72;
@@ -524,8 +649,23 @@ function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame): VNode {
     let alignCls = 'mid';
 
     if (edge.isLoop) {
+      if (edge.spec.loopSide === 'right') {
+        alignCls = '';
+        lx = lp.x + 2;
+        ly = lp.y;
+      } else if (edge.spec.loopSide === 'left') {
+        alignCls = 'end';
+        lx = lp.x - 2;
+        ly = lp.y;
+      } else {
+        alignCls = 'mid';
+        ly = lp.y;
+      }
+    } else if (edge.spec.route === 'arc' || edge.spec.bow) {
+      // Place label on the convex outside of the arc regardless of travel direction (L->R vs R->L)
+      const chordMidY = (edge.route.start.y + edge.route.end.y) / 2;
+      ly = lp.y <= chordMidY ? lp.y - 13 : lp.y + 19;
       alignCls = 'mid';
-      ly = lp.y;
     } else if (edge.spec.labelSide === 'below') {
       ly = lp.y + 20;
     } else if (edge.spec.labelSide === 'left') {
@@ -537,8 +677,7 @@ function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame): VNode {
       ly = lp.y + 5;
       alignCls = '';
     } else {
-      // Above horizontal edge with generous clearance so upright pills (24px tall) never graze the label
-      ly = lp.y - 18;
+      ly = edge.seqRow !== undefined ? lp.y - 11 : lp.y - 18;
     }
 
     const toneCls =
@@ -548,6 +687,15 @@ function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame): VNode {
           ? ' t-edge-active'
           : '';
 
+    const spans: VChild[] = [];
+    if (edge.spec.label) spans.push(edge.spec.label);
+    if (edge.spec.guard) {
+      spans.push(svgEl('tspan', { class: 't-guard' }, [` [${edge.spec.guard}]`]));
+    }
+    if (edge.spec.action) {
+      spans.push(svgEl('tspan', { class: 't-code' }, [` / ${edge.spec.action}`]));
+    }
+
     children.push(
       svgEl(
         'text',
@@ -556,13 +704,34 @@ function renderEdge(edge: EdgeLayout, frame: EvaluatedFrame): VNode {
           y: r1(ly),
           class: `t-edge halo${alignCls ? ` ${alignCls}` : ''}${toneCls}`,
         },
-        [edge.spec.label],
+        spans,
         'elbl',
       ),
     );
   }
 
-  return svgEl('g', { class: 'dio-edge', 'data-edge-id': edge.spec.id }, children, `edge:${edge.spec.id}`);
+  // Optional right-margin note on a sequence row
+  if (edge.seqNote && edge.seqRow !== undefined) {
+    children.push(
+      svgEl(
+        'text',
+        { x: r1(layoutWidth - 20), y: r1(edge.route.start.y + 4), class: 't-seq-note end' },
+        [edge.seqNote],
+        'snote',
+      ),
+    );
+  }
+
+  return svgEl(
+    'g',
+    {
+      class: edge.seqRow !== undefined ? 'dio-edge dio-seq-row' : 'dio-edge',
+      'data-edge-id': edge.spec.id,
+      'data-state': st.state,
+    },
+    children,
+    `edge:${edge.spec.id}`,
+  );
 }
 
 function renderTokens(layout: SceneLayout, frame: EvaluatedFrame): VNode {
@@ -573,9 +742,14 @@ function renderTokens(layout: SceneLayout, frame: EvaluatedFrame): VNode {
     const edge = edgeMap.get(tok.edgeId);
     if (!edge) continue;
 
-    // Extend path slightly inside source/target nodes (or container wall) for smooth Z-order clipping!
     const halfSpan = tok.token === 'pill' ? pillWidth(tok.label ?? '', tok.mono) / 2 + 5 : 10;
-    const padU = edge.isLoop ? 7 / edge.route.length : halfSpan / edge.route.length;
+    // Sequence lifelines are thin hairlines, so keep tokens cleanly within [0, 1] on sequence rows
+    const padU =
+      edge.seqRow !== undefined
+        ? 0
+        : edge.isLoop
+          ? 7 / edge.route.length
+          : halfSpan / edge.route.length;
     const extendedU = lerp(-padU, 1 + padU, tok.u);
     const pt = edge.route.pointAt(extendedU);
 
@@ -644,16 +818,27 @@ function renderZones(layout: SceneLayout): VNode {
   for (const z of layout.zones) {
     const { x, y, w, h } = z.rect;
     const variant = z.spec.variant ?? 'dashed';
+    const isSuper = variant === 'superstate';
     const children: VChild[] = [
-      svgEl('rect', { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: 10, class: 'dio-zone', 'data-variant': variant }, [], 'zr'),
+      svgEl(
+        'rect',
+        { x: r1(x), y: r1(y), width: r1(w), height: r1(h), rx: isSuper ? 12 : 10, class: 'dio-zone', 'data-variant': variant },
+        [],
+        'zr',
+      ),
     ];
+    if (isSuper) {
+      children.push(
+        svgEl('line', { x1: r1(x), y1: r1(y + 30), x2: r1(x + w), y2: r1(y + 30), class: 'dio-superstate-rule' }, [], 'zdiv'),
+      );
+    }
     if (z.spec.label) {
       children.push(
         svgEl(
           'text',
           {
             x: r1(x + 14),
-            y: r1(y + 18),
+            y: r1(isSuper ? y + 20 : y + 18),
             class: `t-zone halo${variant === 'muted' ? ' t-zone-muted' : ''}`,
           },
           [z.spec.label],
@@ -666,14 +851,39 @@ function renderZones(layout: SceneLayout): VNode {
   return svgEl('g', { class: 'dio-layer-zones' }, items, 'layer-zones');
 }
 
-function renderDepthFrames(layout: SceneLayout): VNode | null {
+function renderDepthFrames(layout: SceneLayout, callbacks?: RenderCallbacks): VNode | null {
   if (!layout.innerFrame) return null;
+  const f = layout.innerFrame;
   const children: VChild[] = [];
 
-  // Render outer ancestor frames first (outermost -> innermost)
+  // Spatial step-out zone: clicking anywhere outside the active inner frame zooms out 1 level!
+  const stepOutChildren: VChild[] = [];
+  if (callbacks?.onStepOut) {
+    const onStepOut = callbacks.onStepOut;
+    const cutoutD = `M0,0 H${layout.width} V${layout.height} H0 Z M${r1(f.x)},${r1(f.y)} H${r1(f.x + f.w)} V${r1(f.y + f.h)} H${r1(f.x)} Z`;
+    stepOutChildren.push(
+      svgEl(
+        'path',
+        {
+          d: cutoutD,
+          'fill-rule': 'evenodd',
+          class: 'dio-step-out-zone',
+          role: 'button',
+          'aria-label': `Zoom out to ${callbacks.parentLabel ?? 'parent'}`,
+          onClick: (ev: Event) => {
+            ev.stopPropagation();
+            onStepOut();
+          },
+        },
+        [svgEl('title', {}, [`Click outside frame to return to ${callbacks.parentLabel ?? 'parent'}`])],
+        'step-out-hit',
+      ),
+    );
+  }
+
   for (let i = layout.ancestorFrames.length - 1; i >= 0; i--) {
     const af = layout.ancestorFrames[i]!;
-    children.push(
+    stepOutChildren.push(
       svgEl(
         'rect',
         {
@@ -684,6 +894,7 @@ function renderDepthFrames(layout: SceneLayout): VNode | null {
           rx: af.rx,
           class: 'dio-frame-ancestor',
           opacity: r1(af.opacity),
+          'pointer-events': 'none',
         },
         [],
         `anc-${i}`,
@@ -691,9 +902,7 @@ function renderDepthFrames(layout: SceneLayout): VNode | null {
     );
   }
 
-  // Innermost active scope frame
-  const f = layout.innerFrame;
-  children.push(
+  stepOutChildren.push(
     svgEl(
       'rect',
       {
@@ -703,11 +912,51 @@ function renderDepthFrames(layout: SceneLayout): VNode | null {
         height: r1(f.h),
         rx: 4,
         class: 'dio-frame-inner',
+        'pointer-events': 'none',
       },
       [],
       'inner-frame',
     ),
   );
+
+  children.push(svgEl('g', { class: 'dio-step-out-group' }, stepOutChildren, 'step-out-group'));
+
+  // Quiet inline "← Parent" tab seated right on the top-left of the container border (eyes stay on figure!)
+  if (callbacks?.onStepOut) {
+    const onStepOut = callbacks.onStepOut;
+    const label = `← ${callbacks.parentLabel ?? 'Back'}`;
+    const tabW = Math.max(66, serifWidth(label, 12) + 18);
+    const tabX = f.x + 14;
+    const tabY = f.y - 11;
+    children.push(
+      svgEl(
+        'g',
+        {
+          class: 'dio-frame-back-tab',
+          role: 'button',
+          tabindex: 0,
+          'aria-label': `Zoom out to ${callbacks.parentLabel ?? 'parent'}`,
+          onClick: (ev: Event) => {
+            ev.stopPropagation();
+            onStepOut();
+          },
+          onKeydown: (ev: Event) => {
+            const ke = ev as KeyboardEvent;
+            if (ke.key === 'Enter' || ke.key === ' ') {
+              ke.preventDefault();
+              ke.stopPropagation();
+              onStepOut();
+            }
+          },
+        },
+        [
+          svgEl('rect', { x: r1(tabX), y: r1(tabY), width: r1(tabW), height: 22, rx: 4 }),
+          svgEl('text', { x: r1(tabX + tabW / 2), y: r1(tabY + 14.5), class: 'mid' }, [label]),
+        ],
+        'frame-back-tab',
+      ),
+    );
+  }
 
   return svgEl('g', { class: 'dio-layer-frames' }, children, 'layer-frames');
 }
@@ -721,7 +970,6 @@ export function renderSceneSVG(
 ): VNode {
   const children: VChild[] = [];
 
-  // Standalone hairline meter table
   if (layout.tableRect && frame.table) {
     children.push(renderMeterTable(frame.table, layout.tableRect));
     return svgEl(
@@ -758,17 +1006,21 @@ export function renderSceneSVG(
     );
   }
 
-  // Layer 0: Zones
+  // Layer 0: Zones / Superstates / Sequence Lifelines + Fragments
+  const sceneLayers: VChild[] = [];
   if (layout.zones.length > 0) {
-    children.push(renderZones(layout));
+    sceneLayers.push(renderZones(layout));
+  }
+  if (layout.sequence) {
+    sceneLayers.push(renderSequenceBackdrop(layout.sequence));
   }
 
-  // Clipped content stack: Layer A (Edges) -> Layer B (Tokens) -> Layer C (Opaque Nodes)
-  const sceneLayers: VChild[] = [
+  // Layer A (Edges) -> Layer B (Tokens) -> Layer C (Opaque Nodes / Participant Headers)
+  sceneLayers.push(
     svgEl(
       'g',
       { class: 'dio-layer-edges' },
-      layout.edges.map((e) => renderEdge(e, frame)),
+      layout.edges.map((e) => renderEdge(e, frame, layout.width)),
       'layer-edges',
     ),
     renderTokens(layout, frame),
@@ -778,7 +1030,7 @@ export function renderSceneSVG(
       layout.nodeOrder.map((n) => renderNode(n, frame, callbacks)),
       'layer-nodes',
     ),
-  ];
+  );
 
   children.push(
     svgEl(
@@ -789,8 +1041,8 @@ export function renderSceneSVG(
     ),
   );
 
-  // Layer D: Depth-encoded concentric outer frames (rendered above clip group)
-  const frames = renderDepthFrames(layout);
+  // Layer D: Depth-encoded outer frames + clickable step-out backdrop + frame back tab
+  const frames = renderDepthFrames(layout, callbacks);
   if (frames) children.push(frames);
 
   return svgEl(

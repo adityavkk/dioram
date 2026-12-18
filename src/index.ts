@@ -24,6 +24,12 @@ export type {
   NodeWidgetSpec,
   PortSide,
   SceneSpec,
+  SequenceActivationSpec,
+  SequenceFragmentKind,
+  SequenceFragmentSpec,
+  SequenceMessageSpec,
+  SequenceParticipantSpec,
+  SequenceSpec,
   SlotsWidgetSpec,
   StageMode,
   StatusWidgetSpec,
@@ -31,6 +37,7 @@ export type {
   TimerWidgetSpec,
   TokenKind,
   Tone,
+  TourStop,
   ValidationIssue,
   ValidationResult,
   WidgetPatch,
@@ -42,6 +49,7 @@ export { buildSceneJsonSchema } from './ir/schema';
 // Geometry & VDOM Primitives
 export {
   applyEase,
+  arcPath,
   arrowHeadPoints,
   clamp,
   crowFootPath,
@@ -71,6 +79,10 @@ export {
   type NodeLayout,
   type Rect,
   type SceneLayout,
+  type SequenceActivationLayout,
+  type SequenceFragmentLayout,
+  type SequenceLayoutData,
+  type SequenceLifelineLayout,
   type ZoneLayout,
 } from './layout/solver';
 
@@ -86,11 +98,22 @@ export {
 export { SceneClock, type ClockOptions } from './timeline/clock';
 export { ScopeStack, type ScopeEntry } from './hierarchy/stack';
 
-// Authoring: Fluent Builder & Composable Archetypes
+// Authoring: Fluent Builder, Formal Compilers & Composable Archetypes
 export { scene, SceneBuilder } from './builder/scene';
+export { sequenceDiagram, type SequenceDiagramDef, type SequencePhaseDef } from './formal/sequence';
+export {
+  statechart,
+  type StatechartDef,
+  type StateDef,
+  type StateTraceStep,
+  type SuperstateDef,
+  type TransitionDef,
+} from './formal/statechart';
 export {
   ARCHETYPES,
   cacheBranch,
+  circuitBreaker,
+  connectionStatechart,
   drilldownSystem,
   durableLog,
   enforcementLayers,
@@ -100,6 +123,7 @@ export {
   queueWorker,
   requestResponse,
   retryLoop,
+  twoPhaseCommit,
   waitingTimeout,
   type ArchetypeName,
 } from './archetypes/index';

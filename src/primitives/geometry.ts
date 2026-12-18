@@ -299,34 +299,84 @@ export function curvePath(a: Point, b: Point, bend = 0.5): RoutePath {
   };
 }
 
-// ── Self-Loop Stadium U-Arch (matches James Long retry arc) ───────────────────
+// ── Bowed Quadratic Arc (clean bidirectional statechart transitions) ──────────
+
+export function arcPath(a: Point, b: Point, bow = 32): RoutePath {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const chord = Math.max(1, Math.hypot(dx, dy));
+  // Unit perpendicular normal rotated -90deg (above a left->right chord when bow > 0)
+  const nx = dy / chord;
+  const ny = -dx / chord;
+  // Control point at 2*bow pulls apex (t=0.5) exactly `bow` pixels off chord!
+  const ctrl: Point = {
+    x: (a.x + b.x) / 2 + nx * bow * 2,
+    y: (a.y + b.y) / 2 + ny * bow * 2,
+  };
+  const d = `M${r1(a.x)},${r1(a.y)} Q${r1(ctrl.x)},${r1(ctrl.y)} ${r1(b.x)},${r1(b.y)}`;
+  const seg = quadSeg(a, ctrl, b);
+  return buildSegmentedRoute(d, [seg], a, b);
+}
+
+// ── Self-Loop Stadium U-Arch (top, bottom, right, left) ───────────────────────
 
 export function selfLoopPath(
-  cx: number,
-  edgeY: number,
-  spanW = 54,
+  anchorX: number,
+  anchorY: number,
+  span = 54,
   legH = 26,
-  side: 'top' | 'bottom' = 'top',
+  side: 'top' | 'bottom' | 'right' | 'left' = 'top',
 ): RoutePath {
-  const r = spanW / 2;
-  const x1 = cx - r;
-  const x2 = cx + r;
+  const r = span / 2;
+
+  if (side === 'right' || side === 'left') {
+    const dir = side === 'right' ? 1 : -1;
+    const y1 = anchorY - r;
+    const y2 = anchorY + r;
+    const arcX = anchorX + dir * legH;
+    const sweep = side === 'right' ? 1 : 0;
+    const d = `M${r1(anchorX)},${r1(y1)} L${r1(arcX)},${r1(y1)} A${r1(r)},${r1(r)} 0 0 ${sweep} ${r1(arcX)},${r1(y2)} L${r1(anchorX)},${r1(y2)}`;
+
+    const arcLen = Math.PI * r;
+    const leg1 = lineSeg({ x: anchorX, y: y1 }, { x: arcX, y: y1 });
+    const leg2 = lineSeg({ x: arcX, y: y2 }, { x: anchorX, y: y2 });
+    const arcSeg: PathSeg = {
+      length: arcLen,
+      pointAt(t: number) {
+        const theta = side === 'right' ? -Math.PI / 2 + t * Math.PI : -Math.PI / 2 - t * Math.PI;
+        return { x: arcX + r * Math.cos(theta), y: anchorY + r * Math.sin(theta) };
+      },
+      angleAt(t: number) {
+        const theta = side === 'right' ? -Math.PI / 2 + t * Math.PI : -Math.PI / 2 - t * Math.PI;
+        return side === 'right' ? theta + Math.PI / 2 : theta - Math.PI / 2;
+      },
+    };
+    const base = buildSegmentedRoute(d, [leg1, arcSeg, leg2], { x: anchorX, y: y1 }, { x: anchorX, y: y2 });
+    return {
+      ...base,
+      labelPoint() {
+        return { x: arcX + dir * (r + 12), y: anchorY + 4 };
+      },
+    };
+  }
+
+  const x1 = anchorX - r;
+  const x2 = anchorX + r;
   const dir = side === 'top' ? -1 : 1;
-  const arcY = edgeY + dir * legH;
+  const arcY = anchorY + dir * legH;
   const sweep = side === 'top' ? 1 : 0;
 
-  const d = `M${r1(x1)},${r1(edgeY)} L${r1(x1)},${r1(arcY)} A${r1(r)},${r1(r)} 0 0 ${sweep} ${r1(x2)},${r1(arcY)} L${r1(x2)},${r1(edgeY)}`;
+  const d = `M${r1(x1)},${r1(anchorY)} L${r1(x1)},${r1(arcY)} A${r1(r)},${r1(r)} 0 0 ${sweep} ${r1(x2)},${r1(arcY)} L${r1(x2)},${r1(anchorY)}`;
 
   const arcLen = Math.PI * r;
-  const leg1 = lineSeg({ x: x1, y: edgeY }, { x: x1, y: arcY });
-  const leg2 = lineSeg({ x: x2, y: arcY }, { x: x2, y: edgeY });
+  const leg1 = lineSeg({ x: x1, y: anchorY }, { x: x1, y: arcY });
+  const leg2 = lineSeg({ x: x2, y: arcY }, { x: x2, y: anchorY });
   const arcSeg: PathSeg = {
     length: arcLen,
     pointAt(t: number) {
-      // Clockwise for top arch: pi -> 2*pi (cos from -1 to +1, sin from 0 to -1 to 0)
       const theta = side === 'top' ? Math.PI + t * Math.PI : Math.PI - t * Math.PI;
       return {
-        x: cx + r * Math.cos(theta),
+        x: anchorX + r * Math.cos(theta),
         y: arcY + r * Math.sin(theta),
       };
     },
@@ -336,11 +386,11 @@ export function selfLoopPath(
     },
   };
 
-  const base = buildSegmentedRoute(d, [leg1, arcSeg, leg2], { x: x1, y: edgeY }, { x: x2, y: edgeY });
+  const base = buildSegmentedRoute(d, [leg1, arcSeg, leg2], { x: x1, y: anchorY }, { x: x2, y: anchorY });
   return {
     ...base,
     labelPoint() {
-      return { x: cx, y: arcY + dir * (r + 14) };
+      return { x: anchorX, y: arcY + dir * (r + 14) };
     },
   };
 }

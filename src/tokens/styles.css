@@ -103,12 +103,74 @@
   transform: translateY(3px);
 }
 
-/* Top-right 42px Radial Play/Pause + Horizontal Drag-Scrub Ring */
+/* Top-right controls: direct Back button (when zoomed) + 42px Radial Ring */
 .dio-controls-top {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
+}
+
+.dio-back-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--dio-paper);
+  border: 1px solid var(--dio-rule);
+  border-radius: 5px;
+  padding: 0.32rem 0.7rem;
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--dio-ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms var(--dio-ease), color 150ms var(--dio-ease);
+}
+
+.dio-back-btn:hover,
+.dio-back-btn:focus-visible {
+  border-color: var(--dio-signal);
+  color: var(--dio-signal);
+  outline: none;
+}
+
+/* Spatial step-out backdrop around zoomed inner frame: click outside the box to zoom out! */
+.dio-step-out-zone {
+  fill: transparent;
+  cursor: zoom-out;
+}
+
+.dio-step-out-group:hover .dio-frame-ancestor,
+.dio-step-out-group:hover .dio-frame-inner {
+  stroke: var(--dio-signal);
+}
+
+.dio-frame-back-tab {
+  cursor: pointer;
+}
+
+.dio-frame-back-tab rect {
+  fill: var(--dio-paper);
+  stroke: var(--dio-rule);
+  stroke-width: 1.1;
+  transition: stroke 150ms var(--dio-ease);
+}
+
+.dio-frame-back-tab text {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--dio-ink-3);
+  transition: fill 150ms var(--dio-ease);
+}
+
+.dio-frame-back-tab:hover rect {
+  stroke: var(--dio-signal);
+}
+
+.dio-frame-back-tab:hover text {
+  fill: var(--dio-signal);
 }
 
 .dio-ring {
@@ -621,6 +683,119 @@
 .dio-table-rule-strong { stroke: var(--dio-ink-2); stroke-width: 1.1; }
 .dio-table-rule { stroke: var(--dio-rule); stroke-width: 1; }
 .dio-meter-threshold { stroke: var(--dio-alert); stroke-width: 1.5; stroke-dasharray: 2 2; }
+
+/* ── Formal Harel Statechart Primitives ──────────────────────────────────── */
+.dio-initial-dot {
+  fill: var(--dio-ink);
+}
+.dio-node[data-tone='accent'] .dio-initial-dot,
+.dio-node[data-state='active'] .dio-initial-dot {
+  fill: var(--dio-accent);
+}
+.dio-final-outer {
+  fill: var(--dio-paper);
+  stroke: var(--dio-ink);
+  stroke-width: 1.6;
+}
+.dio-final-inner {
+  fill: var(--dio-ink);
+}
+.dio-node[data-tone='accent'] .dio-final-outer,
+.dio-node[data-state='active'] .dio-final-outer {
+  stroke: var(--dio-accent);
+}
+.dio-node[data-tone='accent'] .dio-final-inner,
+.dio-node[data-state='active'] .dio-final-inner {
+  fill: var(--dio-accent);
+}
+.dio-state-divider {
+  stroke: var(--dio-rule);
+  stroke-width: 1;
+}
+.dio-node[data-tone='accent'] .dio-state-divider,
+.dio-node[data-state='active'] .dio-state-divider {
+  stroke: var(--fig-accent-45);
+}
+.dio-svg .t-state-action {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  fill: var(--dio-ink-2);
+}
+.dio-svg .t-guard {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  fill: var(--dio-ink-3);
+}
+.dio-zone[data-variant='superstate'] {
+  fill: var(--fig-surface);
+  stroke: var(--dio-ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+.dio-superstate-rule {
+  stroke: var(--dio-rule);
+  stroke-width: 1;
+}
+
+/* ── Formal Sequence Diagram Primitives ──────────────────────────────────── */
+.dio-lifeline {
+  stroke: var(--dio-rule);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 5;
+}
+.dio-activation {
+  fill: var(--dio-paper);
+  stroke: var(--dio-ink-2);
+  stroke-width: 1.3;
+  transition: fill var(--dio-dur) var(--dio-ease), stroke var(--dio-dur) var(--dio-ease);
+}
+.dio-activation[data-tone='accent'] {
+  fill: var(--fig-tint);
+  stroke: var(--dio-accent);
+}
+.dio-activation[data-tone='alert'] {
+  fill: var(--fig-alert-tint);
+  stroke: var(--dio-alert);
+}
+.dio-seq-frag {
+  fill: var(--fig-surface);
+  stroke: var(--dio-rule);
+  stroke-width: 1.25;
+}
+.dio-seq-frag-tab {
+  fill: var(--dio-paper-2);
+  stroke: var(--dio-rule);
+  stroke-width: 1.2;
+}
+.dio-seq-frag-else {
+  stroke: var(--dio-rule);
+  stroke-width: 1.1;
+  stroke-dasharray: 5 4;
+}
+.dio-svg .t-seq-op {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  fill: var(--dio-accent);
+}
+.dio-svg .t-seq-cond {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  fill: var(--dio-ink-2);
+}
+.dio-svg .t-seq-note {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  fill: var(--dio-ink-3);
+}
+.dio-seq-row {
+  transition: opacity var(--dio-dur) var(--dio-ease);
+}
+.dio-seq-row[data-state='dim'] {
+  opacity: var(--fig-dim);
+}
 
 /* ── Reduced Motion, Static Mode & Print Settled-Frame Invariant ──────────── */
 .dio-stage[data-mode='static'] .dio-controls-top,

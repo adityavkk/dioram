@@ -74,7 +74,45 @@ function validateRecursive(
     });
   }
 
+  if (spec.layout.kind === 'sequence') {
+    const seq = spec.layout.sequence;
+    if (!seq) {
+      issues.push({
+        level: 'error',
+        path: `${prefix}.layout.sequence`,
+        message: 'Layout kind "sequence" requires layout.sequence specification.',
+      });
+    } else {
+      const partIds = new Set<string>();
+      seq.participants.forEach((part, idx) => {
+        if (!part.id) {
+          issues.push({ level: 'error', path: `${prefix}.layout.sequence.participants[${idx}].id`, message: 'Participant missing id.' });
+        } else {
+          if (partIds.has(part.id)) {
+            issues.push({ level: 'error', path: `${prefix}.layout.sequence.participants[${idx}].id`, message: `Duplicate participant id "${part.id}".` });
+          }
+          partIds.add(part.id);
+          nodeIds.add(part.id);
+        }
+        if (part.subgraph) {
+          validateRecursive(part.subgraph, `${prefix}.layout.sequence.participants[${idx}].subgraph`, seenScenes, issues);
+        }
+      });
+      seq.messages.forEach((m, idx) => {
+        if (!partIds.has(m.from)) {
+          issues.push({ level: 'error', path: `${prefix}.layout.sequence.messages[${idx}].from`, message: `Message "${m.id}" references unknown participant "${m.from}".` });
+        }
+        if (!partIds.has(m.to)) {
+          issues.push({ level: 'error', path: `${prefix}.layout.sequence.messages[${idx}].to`, message: `Message "${m.id}" references unknown participant "${m.to}".` });
+        }
+      });
+    }
+  }
+
   const edgeIds = new Set<string>();
+  for (const m of spec.layout.sequence?.messages ?? []) {
+    if (m.id) edgeIds.add(m.id);
+  }
   const edges = spec.edges ?? [];
   for (let i = 0; i < edges.length; i++) {
     const e = edges[i]!;
@@ -185,6 +223,27 @@ function validateRecursive(
           message: `Step "${s.id}" updates unknown meter table row "${rid}".`,
         });
       }
+    }
+  }
+
+  // Validate tour paths if defined
+  for (let i = 0; i < (spec.tour ?? []).length; i++) {
+    const stop = spec.tour![i]!;
+    let cursor: SceneSpec | undefined = spec;
+    for (const seg of stop.path) {
+      const nextNode: { subgraph?: SceneSpec } | undefined =
+        (cursor?.nodes ?? []).find((n) => n.id === seg) ??
+        (cursor?.layout.sequence?.participants ?? []).find((p) => p.id === seg);
+      if (!nextNode?.subgraph) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.tour[${i}].path`,
+          message: `Tour stop ${i} references "${seg}", which has no subgraph under scene "${cursor?.id ?? 'unknown'}".`,
+        });
+        cursor = undefined;
+        break;
+      }
+      cursor = nextNode.subgraph;
     }
   }
 

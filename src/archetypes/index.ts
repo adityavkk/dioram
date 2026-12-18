@@ -1,5 +1,7 @@
 import type { SceneSpec } from '../ir/types';
 import { scene } from '../builder/scene';
+import { sequenceDiagram } from '../formal/sequence';
+import { statechart } from '../formal/statechart';
 
 /**
  * 1. Request and response
@@ -256,7 +258,7 @@ export function drilldownSystem(opts: { title?: string } = {}): SceneSpec {
     .build();
 
   const routerScene = scene('router', 'Router')
-    .hint('Click Rules to zoom a second level deep, or click a breadcrumb above to zoom back out.')
+    .hint('Click Rules to zoom deeper, click outside the frame or ← Two levels deep to return.')
     .layout('row', { gapX: 74 })
     .node('parser', 'Parser')
     .composite('rules', 'Rules', rulesScene)
@@ -306,6 +308,13 @@ export function drilldownSystem(opts: { title?: string } = {}): SceneSpec {
       edges: { write: { state: 'active', tone: 'accent' } },
       flows: [{ edge: 'write', token: 'pulse', start: 0.06, end: 0.94, tone: 'accent' }],
     })
+    .tour([
+      { path: [], step: 0, narrative: 'The client sends a request to the router because the backing store can change.' },
+      { path: ['router'], step: 0, narrative: 'Inside Router: the parser reads the incoming path so rules can match it.' },
+      { path: ['router', 'rules'], step: 0, narrative: 'Two levels deep inside Rules: the prefix matcher narrows the path to one rule.' },
+      { path: ['router', 'rules'], step: 1, narrative: 'Lookup resolves the rule key to a concrete store address.' },
+      { path: [], step: 1, narrative: 'Back at the top level: the router forwards the write cleanly to the chosen store.' },
+    ])
     .settled(0, 0.52)
     .build();
 }
@@ -516,6 +525,224 @@ export function entityModel(opts: { title?: string } = {}): SceneSpec {
     .build();
 }
 
+/**
+ * 12. Formal Harel Statechart — Circuit Breaker
+ * ● -> Closed (with bounded failure self-loop) -> Open (live 5s cooldown timer) -> Half-Open <-> Closed/Open
+ */
+export function circuitBreaker(opts: { title?: string } = {}): SceneSpec {
+  return statechart({
+    id: 'circuit-breaker',
+    title: opts.title ?? 'Circuit breaker statechart',
+    initial: 'closed',
+    layout: 'row',
+    gapX: 168,
+    states: [
+      {
+        id: 'closed',
+        label: 'Closed',
+        actions: ['entry / failures = 0', 'do / forward calls'],
+      },
+      {
+        id: 'open',
+        label: 'Open',
+        widget: { kind: 'timer', status: 'rejecting', label: '5s', progress: 0 },
+      },
+      {
+        id: 'half',
+        label: 'Half-Open',
+        actions: ['entry / probe = 1', 'do / test upstream'],
+      },
+    ],
+    transitions: [
+      { id: 't-fail-inc', from: 'closed', to: 'closed', event: 'fail', guard: 'n < 3', action: 'n++', loopSide: 'top' },
+      { id: 't-trip', from: 'closed', to: 'open', event: 'fail', guard: 'n >= 3', action: 'trip()', tone: 'alert', bow: 36 },
+      { id: 't-cooldown', from: 'open', to: 'half', event: 'cooldown', bow: 34 },
+      { id: 't-reopen', from: 'half', to: 'open', event: 'probe fail', tone: 'alert', bow: 34 },
+      { id: 't-recover', from: 'half', to: 'closed', event: 'probe ok', action: 'reset()', bow: 58, fromPort: 'bottom', toPort: 'bottom' },
+    ],
+    trace: [
+      {
+        id: 'enter-closed',
+        state: 'closed',
+        narrative: 'Normal traffic flows through Closed with failure counter reset to zero.',
+        duration: 2100,
+      },
+      {
+        id: 'count-failure',
+        state: 'closed',
+        transition: 't-fail-inc',
+        tone: 'series3',
+        narrative: 'Transient failures below the guard threshold increment n without tripping.',
+        duration: 2200,
+      },
+      {
+        id: 'trip-open',
+        state: 'open',
+        transition: 't-trip',
+        tone: 'alert',
+        narrative: 'At three consecutive failures, the breaker trips to Open and sheds load during cooldown.',
+        duration: 2600,
+        widgets: {
+          open: { status: 'cooldown', progress: [0.05, 1], countdown: [5, 0, 's'], tone: 'alert' },
+        },
+      },
+      {
+        id: 'enter-half',
+        state: 'half',
+        transition: 't-cooldown',
+        narrative: 'Once the cooldown expires, Half-Open admits a single canary probe upstream.',
+        duration: 2200,
+      },
+      {
+        id: 'recover-closed',
+        state: 'closed',
+        transition: 't-recover',
+        narrative: 'A healthy probe resets the counter and returns the breaker cleanly to Closed.',
+        duration: 2400,
+      },
+    ],
+  });
+}
+
+/**
+ * 13. Formal Hierarchical Harel Statechart — Connection Lifecycle (Compound Superstate + Final ◉)
+ */
+export function connectionStatechart(opts: { title?: string } = {}): SceneSpec {
+  return statechart({
+    id: 'connection-statechart',
+    title: opts.title ?? 'Hierarchical connection statechart',
+    initial: 'idle',
+    layout: 'row',
+    gapX: 110,
+    states: [
+      { id: 'idle', label: 'Idle', actions: ['entry / backoff = 0'] },
+      { id: 'handshake', label: 'Handshake', parent: 'active', actions: ['entry / auth()'] },
+      { id: 'streaming', label: 'Streaming', parent: 'active', actions: ['do / emit frames'] },
+      { id: 'paused', label: 'Paused', parent: 'active', actions: ['entry / pauseRead()'] },
+    ],
+    superstates: [
+      { id: 'active', label: 'Active session', members: ['handshake', 'streaming', 'paused'], pad: 36 },
+    ],
+    finalFrom: [{ id: 't-close', from: 'paused', event: 'close', action: 'fin()' }],
+    transitions: [
+      { id: 't-connect', from: 'idle', to: 'handshake', event: 'dial' },
+      { id: 't-ready', from: 'handshake', to: 'streaming', event: 'ok' },
+      { id: 't-high', from: 'streaming', to: 'paused', event: 'high water', bow: 32 },
+      { id: 't-low', from: 'paused', to: 'streaming', event: 'drained', bow: 32 },
+    ],
+    trace: [
+      { id: 'tr-idle', state: 'idle', narrative: 'The client starts in Idle before dialing a session.', duration: 1900 },
+      { id: 'tr-dial', state: 'handshake', transition: 't-connect', narrative: 'Dialing enters the Active compound superstate at Handshake.', duration: 2100 },
+      { id: 'tr-stream', state: 'streaming', transition: 't-ready', narrative: 'Once authenticated, the session enters Streaming.', duration: 2100 },
+      { id: 'tr-pause', state: 'paused', transition: 't-high', tone: 'series3', narrative: 'Backpressure shifts the session to Paused while staying inside Active.', duration: 2200 },
+      { id: 'tr-resume', state: 'streaming', transition: 't-low', narrative: 'When downstream queues drain, the session resumes Streaming.', duration: 2100 },
+    ],
+  });
+}
+
+/**
+ * 14. Formal Sequence Diagram — Two-Phase Commit
+ * Demonstrates cross-formalism composition: clicking Coordinator FLIP-zooms into its internal Harel Statechart!
+ */
+export function twoPhaseCommit(opts: { title?: string } = {}): SceneSpec {
+  const coordinatorStatechart = statechart({
+    id: 'coord-fsm',
+    title: 'Coordinator statechart',
+    hint: 'Click outside the frame, ← Two-phase commit, or press Esc to return to the sequence.',
+    initial: 'init',
+    layout: 'row',
+    gapX: 158,
+    states: [
+      { id: 'init', label: 'Init', actions: ['entry / tx = new'] },
+      { id: 'preparing', label: 'Preparing', actions: ['entry / send prepare'] },
+      { id: 'committed', label: 'Committed', actions: ['entry / fsync WAL'] },
+    ],
+    transitions: [
+      { id: 'c1', from: 'init', to: 'preparing', event: 'begin' },
+      { id: 'c2', from: 'preparing', to: 'committed', event: 'all yes', action: 'commit()' },
+    ],
+    trace: [
+      { id: 'cs0', state: 'init', narrative: 'Coordinator creates a transaction record before contacting shards.', duration: 2000 },
+      { id: 'cs1', state: 'preparing', transition: 'c1', narrative: 'Broadcasts prepare and blocks until every participant votes.', duration: 2100 },
+      { id: 'cs2', state: 'committed', transition: 'c2', narrative: 'Once all shards vote yes, fsyncs the WAL commit record.', duration: 2200 },
+    ],
+  });
+
+  return sequenceDiagram({
+    id: 'two-phase-commit',
+    title: opts.title ?? 'Two-phase commit',
+    hint: 'Click double-bordered Coordinator to zoom straight into its internal Harel statechart.',
+    colGap: 92,
+    rowHeight: 54,
+    participants: [
+      { id: 'client', label: 'Client', kind: 'person' },
+      { id: 'coord', label: 'Coordinator', kind: 'composite', subgraph: coordinatorStatechart },
+      { id: 's1', label: 'Shard A', kind: 'system' },
+      { id: 's2', label: 'Shard B', kind: 'system' },
+    ],
+    fragments: [
+      { id: 'f-prep', kind: 'par', label: 'prepare all shards', fromRow: 1, toRow: 4, participants: ['coord', 's1', 's2'] },
+      { id: 'f-commit', kind: 'alt', label: 'all voted yes', fromRow: 6, toRow: 7, participants: ['coord', 's1', 's2'] },
+    ],
+    activations: [
+      { participant: 'coord', fromRow: 0, toRow: 8, tone: 'accent' },
+      { participant: 's1', fromRow: 1, toRow: 3 },
+      { participant: 's2', fromRow: 2, toRow: 4 },
+    ],
+    messages: [
+      { id: 'm1', from: 'client', to: 'coord', label: 'commit(tx42)', payload: 'tx42', mono: true, row: 0 },
+      { id: 'm2', from: 'coord', to: 's1', label: 'prepare A', row: 1 },
+      { id: 'm3', from: 'coord', to: 's2', label: 'prepare B', row: 2 },
+      { id: 'm4', from: 's1', to: 'coord', label: 'vote yes', kind: 'reply', row: 3 },
+      { id: 'm5', from: 's2', to: 'coord', label: 'vote yes', kind: 'reply', row: 4 },
+      { id: 'm6', from: 'coord', to: 'coord', label: 'fsync WAL', kind: 'self', row: 5, note: 'commit point' },
+      { id: 'm7', from: 'coord', to: 's1', label: 'commit A', row: 6 },
+      { id: 'm8', from: 'coord', to: 's2', label: 'commit B', row: 7 },
+      { id: 'm9', from: 'coord', to: 'client', label: '200 committed', kind: 'reply', payload: 'ok', row: 8 },
+    ],
+    phases: [
+      {
+        id: 'p-req',
+        messages: ['m1'],
+        narrative: 'The client submits transaction tx42 to the coordinator.',
+      },
+      {
+        id: 'p-prep',
+        messages: ['m2', 'm3'],
+        narrative: 'Phase 1: the coordinator prepares Shard A and Shard B in parallel.',
+      },
+      {
+        id: 'p-vote',
+        messages: ['m4', 'm5'],
+        narrative: 'Both shards lock their write sets and reply vote yes.',
+      },
+      {
+        id: 'p-wal',
+        messages: ['m6'],
+        narrative: 'The coordinator fsyncs the commit decision to its durable WAL, locking in the point of no return.',
+      },
+      {
+        id: 'p-commit',
+        messages: ['m7', 'm8'],
+        narrative: 'Phase 2: both shards apply the committed writes and release locks.',
+      },
+      {
+        id: 'p-ack',
+        messages: ['m9'],
+        narrative: 'The coordinator returns 200 committed to the client.',
+      },
+    ],
+    tour: [
+      { path: [], step: 0 },
+      { path: [], step: 1 },
+      { path: ['coord'], step: 1, narrative: 'Zoomed inside Coordinator: its Harel statechart moves from Init to Preparing.' },
+      { path: ['coord'], step: 2, narrative: 'All shards voted yes; Coordinator enters Committed and fsyncs the WAL.' },
+      { path: [], step: 4, narrative: 'Back in the sequence: Phase 2 broadcasts commit to Shard A and Shard B.' },
+      { path: [], step: 5 },
+    ],
+  });
+}
+
 export const ARCHETYPES = {
   'request-response': requestResponse,
   'cache-branch': cacheBranch,
@@ -524,6 +751,9 @@ export const ARCHETYPES = {
   'load-meters': loadMeters,
   'retry-loop': retryLoop,
   'drilldown-system': drilldownSystem,
+  'two-phase-commit': twoPhaseCommit,
+  'circuit-breaker': circuitBreaker,
+  'connection-statechart': connectionStatechart,
   'enforcement-layers': enforcementLayers,
   'durable-log': durableLog,
   'process-strip': processStrip,

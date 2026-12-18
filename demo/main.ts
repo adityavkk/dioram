@@ -17,7 +17,7 @@ import {
 
 interface GalleryEntry {
   key: ArchetypeName;
-  group: 'hero' | 'dynamic' | 'monograph';
+  group: 'hero' | 'formal' | 'dynamic' | 'monograph';
   summary: string;
 }
 
@@ -25,7 +25,22 @@ const GALLERY: GalleryEntry[] = [
   {
     key: 'drilldown-system',
     group: 'hero',
-    summary: 'Recursive FLIP semantic zoom, depth-encoded concentric frames, and boundary pass-through ports.',
+    summary: 'Recursive FLIP semantic zoom, click-outside/Back zoom-out, and 5-stop guided clicker tour.',
+  },
+  {
+    key: 'two-phase-commit',
+    group: 'formal',
+    summary: 'Formal UML/MSC sequence diagram (par/alt fragments, activations, self-call) whose Coordinator zooms into a Harel statechart.',
+  },
+  {
+    key: 'circuit-breaker',
+    group: 'formal',
+    summary: 'Formal Harel statechart with ● initial state, internal entry/do actions, bowed bidirectional arcs, and inline 5s cooldown timer.',
+  },
+  {
+    key: 'connection-statechart',
+    group: 'formal',
+    summary: 'Hierarchical Harel statechart with an inline Active session compound superstate and ◉ final state.',
   },
   {
     key: 'request-response',
@@ -284,6 +299,19 @@ function renderInteractiveApp(): void {
     heroWrap.appendChild(buildCard(heroEntry));
     bodyContainer.appendChild(heroWrap);
 
+    // Section 0: Formal Sequence Diagrams & Harel Statecharts
+    const formHead = document.createElement('div');
+    formHead.className = 'section-head';
+    formHead.innerHTML = `
+      <h2>Formal sequence diagrams &amp; Harel statecharts</h2>
+      <p>Compiled from strongly typed sequenceDiagram() and statechart() specs, composable with FLIP zoom.</p>
+    `;
+    const formStack = document.createElement('section');
+    formStack.style.display = 'flex';
+    formStack.style.flexDirection = 'column';
+    formStack.style.gap = '1.35rem';
+    GALLERY.filter((g) => g.group === 'formal').forEach((e) => formStack.appendChild(buildCard(e)));
+
     // Section 1: Dynamic system primitives
     const dynHead = document.createElement('div');
     dynHead.className = 'section-head';
@@ -324,7 +352,7 @@ function renderInteractiveApp(): void {
       <div class="grammar-item"><h3>6. Recursive zoom</h3><p>Any node with a <code>subgraph</code> drills down via FLIP morphing with depth-encoded frames and breadcrumbs.</p></div>
     `;
 
-    bodyContainer.append(dynHead, dynGrid, monoHead, monoGrid, gramHead, gramGrid);
+    bodyContainer.append(formHead, formStack, dynHead, dynGrid, monoHead, monoGrid, gramHead, gramGrid);
   }
 
   function renderPlayground(): void {

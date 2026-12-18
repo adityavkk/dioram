@@ -1,4 +1,4 @@
-import { ScopeStack } from '../hierarchy/stack';
+import { hasAnyComposite, ScopeStack } from '../hierarchy/stack';
 import type { ControlsMode, EvaluatedFrame, SceneSpec, StageMode } from '../ir/types';
 import { layoutScene, type SceneLayout } from '../layout/solver';
 import { clamp, r1 } from '../primitives/geometry';
@@ -43,6 +43,11 @@ export interface StageController {
   drillInto(nodeId: string): boolean;
   popTo(index: number): boolean;
   pop(): boolean;
+  /** Jump to a guided clicker tour stop (automatically FLIP-zooms in/out across hierarchy paths). */
+  goToTourStop(index: number): boolean;
+  nextTourStop(): boolean;
+  prevTourStop(): boolean;
+  readonly tourLength: number;
   setScene(spec: SceneSpec): void;
   setMode(mode: StageMode): void;
   setControls(controls: ControlsMode): void;
@@ -73,6 +78,7 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
   let captionSwapTimer: number | null = null;
   let flipTimer: number | null = null;
   let isScrubbing = false;
+  let tourIndex = 0;
   let currentFrame: EvaluatedFrame =
     mode === 'static' ? evaluateSettled(stack.current.spec) : evaluateScene(stack.current.spec, opts.initialT ?? 0);
 
@@ -105,9 +111,19 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
 
   headingCol.append(crumbsEl, captionSlot);
 
-  // Top-right 42px Radial Play/Pause + Drag-Scrub Ring
+  // Top-right controls: direct Back button (when zoomed in) + 42px Radial Play/Pause + Drag-Scrub Ring
   const controlsTop = document.createElement('div');
   controlsTop.className = 'dio-controls-top';
+
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.className = 'dio-back-btn';
+  backBtn.style.display = 'none';
+  backBtn.setAttribute('aria-label', 'Zoom out one level');
+  backBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    pop();
+  });
 
   const ringBtn = document.createElement('button');
   ringBtn.type = 'button';
@@ -138,7 +154,7 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
 
   ringSvg.append(ringTrack, ringArc, ringIconGroup);
   ringBtn.appendChild(ringSvg);
-  controlsTop.appendChild(ringBtn);
+  controlsTop.append(backBtn, ringBtn);
 
   header.append(headingCol, controlsTop);
 
@@ -298,16 +314,22 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
   function updateChromeVisibility(): void {
     const hasSteps = (stack.current.spec.steps?.length ?? 0) > 0;
     const hideAll = mode === 'static' || controls === 'none';
+    const isZoomed = stack.depth > 0;
+
+    // Keep header uncluttered: top-left border tab + click-outside frame handle direct mouse zoom-out
+    backBtn.style.display = 'none';
+
+    ringBtn.style.display = !hideAll && hasSteps ? 'inline-flex' : 'none';
     controlsTop.style.display = !hideAll && hasSteps ? 'flex' : 'none';
     barEl.style.display = !hideAll && hasSteps && controls === 'bar' ? 'flex' : 'none';
 
-    const hasComposites = (stack.current.spec.nodes ?? []).some((n) => Boolean(n.subgraph));
+    const hasComposites = hasAnyComposite(stack.current.spec);
     const hintText =
       stack.current.spec.hint ??
-      (hasComposites
-        ? 'Click a double-bordered node to inspect its internals.'
-        : stack.depth > 0
-          ? 'Click a breadcrumb above or press Esc to return.'
+      (isZoomed
+        ? `Click outside the frame, click ← ${stack.parent?.label ?? 'Back'}, or press Esc to zoom out.`
+        : hasComposites
+          ? 'Click a double-bordered node to inspect its internals.'
           : '');
     hintEl.textContent = hintText;
     hintEl.style.display = mode !== 'static' && hintText ? 'flex' : 'none';
@@ -325,7 +347,11 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
       spec,
       currentLayout,
       frame,
-      { onDrillDown: (nodeId) => void drillInto(nodeId) },
+      {
+        onDrillDown: (nodeId) => void drillInto(nodeId),
+        onStepOut: stack.depth > 0 && mode !== 'static' ? () => void pop() : undefined,
+        parentLabel: stack.parent?.label,
+      },
       uid,
     );
     patchSVG(svgRoot, vnode);
@@ -505,6 +531,67 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
     return popTo(stack.depth - 1);
   }
 
+  function goToTourStop(index: number): boolean {
+    const tour = stack.root.tour;
+    if (!tour || tour.length === 0) return false;
+    const clampedIdx = clamp(index, 0, tour.length - 1);
+    const stop = tour[clampedIdx]!;
+    tourIndex = clampedIdx;
+
+    // Capture source rect before scope switch for smooth FLIP zoom in or out
+    const curPath = stack.path;
+    const goingDeeper = stop.path.length > curPath.length;
+    const sourceEl = goingDeeper
+      ? svgRoot.querySelector(`[data-node-id="${CSS.escape(stop.path[curPath.length] ?? '')}"]`)
+      : svgRoot.querySelector('.dio-frame-inner') ?? svgRoot;
+    const fromRect = sourceEl ? sourceEl.getBoundingClientRect() : null;
+
+    const moved = stack.setPath(stop.path, clock.progress);
+    if (!moved) return false;
+
+    if (moved.direction !== 'none') {
+      currentLayout = layoutScene(stack.current.spec, stack.depth);
+      rebuildBreadcrumbs();
+      rebuildStepBar();
+      updateChromeVisibility();
+      clock.setSpec(stack.current.spec, false, 0);
+
+      const destEl =
+        moved.direction === 'in'
+          ? svgRoot.querySelector('.dio-frame-inner') ?? svgRoot
+          : moved.focusNodeId
+            ? svgRoot.querySelector(`[data-node-id="${CSS.escape(moved.focusNodeId)}"]`)
+            : null;
+      const toRect = destEl ? destEl.getBoundingClientRect() : null;
+      runFlip(fromRect, toRect);
+    }
+
+    if (stop.step !== undefined) {
+      clock.seekStep(stop.step, stop.progress ?? 0.08);
+    }
+    if (stop.narrative) {
+      updateNarrative(stop.narrative);
+    }
+    if (stop.play === false || mode === 'paused') {
+      clock.pause();
+    } else if (mode === 'play') {
+      clock.play();
+    }
+    return true;
+  }
+
+  function nextTourStop(): boolean {
+    const len = stack.root.tour?.length ?? 0;
+    if (len === 0) return false;
+    return goToTourStop((tourIndex + 1) % len);
+  }
+
+  function prevTourStop(): boolean {
+    const len = stack.root.tour?.length ?? 0;
+    if (len === 0) return false;
+    return goToTourStop((tourIndex - 1 + len) % len);
+  }
+
   function nextStep(): void {
     const count = stack.current.spec.steps?.length ?? 0;
     if (count === 0) return;
@@ -521,7 +608,7 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
 
   // Keyboard shortcuts when stage is focused
   const onKeyDown = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape' && stack.depth > 0) {
+    if ((ev.key === 'Escape' || ev.key === 'Backspace') && stack.depth > 0) {
       ev.preventDefault();
       pop();
     } else if (ev.key === ' ' && ev.target === stage) {
@@ -614,7 +701,14 @@ export function mountDioram(host: HTMLElement, initialSpec: SceneSpec, opts: Mou
     drillInto,
     popTo,
     pop,
+    goToTourStop,
+    nextTourStop,
+    prevTourStop,
+    get tourLength() {
+      return stack.root.tour?.length ?? 0;
+    },
     setScene(nextSpec: SceneSpec) {
+      tourIndex = 0;
       stack.reset(nextSpec);
       currentLayout = layoutScene(nextSpec, 0);
       rebuildBreadcrumbs();
